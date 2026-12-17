@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL Lab</title>
+<style>
+  :root{
+    --bg:#eef1f8; --card:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#dde2ee;
+    --accent:#4f46e5; --accent2:#7c3aed; --good:#15803d; --bad:#c2410c; --gold:#e0a400;
+    --hl:#fff4c2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:16px}
+  header{display:flex;align-items:center;gap:18px;padding:12px 22px;
+         background:linear-gradient(90deg,#312e81,#4f46e5 55%,#7c3aed);color:#fff;
+         box-shadow:0 2px 10px rgba(30,30,80,.25)}
+  header h1{font-size:22px;margin:0;letter-spacing:.3px}
+  header .sub{opacity:.85;font-size:14px}
+  header select{font-size:15px;padding:5px 8px;border-radius:8px;border:none}
+  header .grow{flex:1}
+  main{display:grid;grid-template-columns:minmax(430px,1fr) minmax(520px,1.25fr);gap:16px;padding:16px 22px}
+  .card{background:var(--card);border-radius:14px;box-shadow:0 2px 12px rgba(40,50,90,.08);padding:14px 16px}
+  .card h2{font-size:17px;margin:0 0 8px 0;color:#312e81;display:flex;align-items:center;gap:10px}
+  .card h2 .tag{font-size:12px;font-weight:600;color:#fff;background:var(--accent);padding:2px 8px;border-radius:999px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .controls button{font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid #c7cbe0;background:#fff;
+                   cursor:pointer;font-weight:600;color:var(--ink)}
+  .controls button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .controls button:hover{filter:brightness(.96)}
+  .controls button:disabled{opacity:.45;cursor:default}
+  .presetRow{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--muted)}
+  .presetRow select{font-size:14px;padding:4px 6px;border:1px solid #c7cbe0;border-radius:7px;min-width:230px}
+  #presetNote{font-size:13px;color:#3f4a63;background:#f5f3ff;border-left:4px solid var(--accent2);
+              border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.4}
+  .params{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;margin-top:10px}
+  .params label{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .params input,.params select{width:86px;font-size:14px;padding:4px 6px;border:1px solid #c7cbe0;border-radius:7px}
+  .params .sep{grid-column:1 / -1;font-size:13px;font-weight:700;color:#312e81;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+  .status{display:flex;gap:18px;font-size:15px;margin:8px 0 2px 0;color:var(--muted)}
+  .status b{color:var(--ink)}
+  #gridWrap{display:flex;justify-content:center}
+  #gridNote{font-size:13px;color:var(--muted);text-align:center;margin:-2px 0 6px 0}
+  svg text{font-family:inherit}
+  .mode{font-size:14px;color:var(--muted)}
+  .mode label{margin-right:10px;cursor:pointer}
+  #inspector{min-height:86px;font-size:14px;border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+  #inspector table{border-collapse:collapse;font-size:14px}
+  #inspector td,#inspector th{padding:2px 10px;border-bottom:1px solid #eef0f6;text-align:right}
+  #inspector th{color:var(--muted);font-weight:600}
+  #inspector td:first-child,#inspector th:first-child{text-align:left}
+  .right{display:flex;flex-direction:column;gap:16px}
+  #barsCanvas{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:18px;font-size:14px;color:var(--muted);align-items:center;flex-wrap:wrap}
+  .sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:6px}
+  .bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+  pre#code{margin:0;font-family:Consolas,"Courier New",monospace;font-size:13.5px;line-height:1.55;overflow-x:auto}
+  pre#code .ln{display:block;padding:0 8px;border-left:4px solid transparent;border-radius:4px}
+  pre#code .ln.on{background:var(--hl);border-left-color:var(--gold)}
+  pre#code .num{color:#9aa3b8;display:inline-block;width:22px}
+  pre#code .kw{color:#2563eb;font-weight:600}
+  pre#code .cm{color:#8a93a6;font-style:italic}
+  #log{list-style:none;margin:0;padding:0;font-size:14px;max-height:260px;overflow:auto}
+  #log li{padding:4px 6px;border-bottom:1px solid #f0f2f8;line-height:1.45}
+  #log li:first-child{background:#f5f3ff;font-weight:600}
+  .ex{color:#b45309;font-weight:700}
+  .gr{color:#4338ca;font-weight:700}
+  #errCanvas,#retCanvas{width:100%;height:auto;display:block}
+  .note{font-size:13px;color:var(--muted)}
+  body.adp .alphaOnly{display:none}
+  body.passive .ctrlOnly{display:none}
+  body.ctrl .passiveOnly{display:none}
+</style>
+</head>
+<body class="adp passive">
+<header>
+  <h1>RL Lab</h1>
+  <span class="sub">AI Rec, Bar-Ilan</span>
+  <span class="grow"></span>
+  <label class="sub">Algorithm&nbsp;
+    <select id="algoSelect">
+      <optgroup label="Passive: evaluate a fixed policy">
+        <option value="adp">Adaptive Dynamic Programming</option>
+        <option value="td">Temporal-Difference Learning</option>
+      </optgroup>
+      <optgroup label="Active: learn to act">
+        <option value="sarsa">SARSA</option>
+        <option value="ql">Q-Learning</option>
+      </optgroup>
+    </select>
+  </label>
+</header>
+
+<main>
+  <!-- LEFT: world -->
+  <section class="card">
+    <h2>The world <span class="tag">5 x 5</span></h2>
+    <div class="controls row">
+      <button id="btnStep" class="primary">Step</button>
+      <button id="btnEpoch">Run epoch</button>
+      <button id="btnFast" title="Run 100 epochs at once, without animation">Run 100 epochs</button>
+      <button id="btnRun">Run</button>
+      <button id="btnReset">Reset</button>
+      <label class="mode">Speed <input id="speed" type="range" min="1" max="10" value="6"></label>
+    </div>
+    <div class="status">
+      <span>Epoch <b id="stEpoch">0</b> / <b id="stK">0</b></span>
+      <span>Step <b id="stStep">0</b> / <b id="stM">0</b></span>
+      <span>Phase <b id="stPhase">ready</b></span>
+    </div>
+    <div id="gridWrap"><svg id="grid" width="470" height="470" viewBox="0 0 470 470"></svg></div>
+    <div id="gridNote"></div>
+    <div class="mode">Click a cell to:
+      <label><input type="radio" name="mode" value="inspect" checked> <span id="inspectTxt">inspect the model</span></label>
+      <label class="passiveOnly"><input type="radio" name="mode" value="policy"> set its policy &pi;(a|s)</label>
+      <label><input type="radio" name="mode" value="reward"> change its reward</label>
+      <label class="ctrlOnly" style="margin-left:6px"><input type="checkbox" id="chkOpt"> show optimal policy</label>
+    </div>
+    <div id="inspector" class="note">Click a cell to see its counts N(s,a) and the learned model next to the true one.</div>
+    <div class="presetRow">World preset <select id="preset"></select></div>
+    <div id="presetNote"></div>
+    <div class="params">
+      <label>K (epochs) <input id="pK" type="number" min="1" max="20000" value="20"></label>
+      <label>M (steps) <input id="pM" type="number" min="1" max="500" value="25"></label>
+      <label title="Success probability of a move (cells with their own p keep it)">Success p <input id="pP" type="number" min="0" max="1" step="0.05" value="0.8"></label>
+      <label>Fail reward <input id="pFail" type="number" step="0.5" value="-1"></label>
+      <label>&gamma; <input id="pG" type="number" min="0" max="1" step="0.05" value="0.9"></label>
+      <label>Start state <select id="pStart"><option value="random">random</option><option value="corner">top-left</option><option value="start">start cell S</option></select></label>
+      <label>Seed <input id="pSeed" type="number" value="7"></label>
+      <label class="alphaOnly">&alpha; <input id="pA" type="number" min="0.01" max="1" step="0.05" value="0.1"></label>
+      <label class="alphaOnly">&alpha; rule <select id="pAMode"><option value="const">constant</option><option value="visits" id="optVisits">1/N(s)</option></select></label>
+      <div class="sep ctrlOnly">Behavior policy &pi;<sub>b</sub> (how the robot picks actions while learning)</div>
+      <label class="ctrlOnly">Rule <select id="pBeh"><option value="egreedy">&epsilon;-greedy</option><option value="boltzmann">Boltzmann</option></select></label>
+      <label class="ctrlOnly bEg">&epsilon; <input id="pEps" type="number" min="0" max="1" step="0.05" value="0.1"></label>
+      <label class="ctrlOnly bEg">&epsilon; decay <select id="pDecay"><option value="none">none</option><option value="glie">GLIE</option></select></label>
+      <label class="ctrlOnly bGlie" title="GLIE: epsilon(s) = c / N(s)^p, N(s) = actions chosen in s so far">c <input id="pC" type="number" min="0.01" step="0.1" value="0.9"></label>
+      <label class="ctrlOnly bGlie" title="GLIE: epsilon(s) = c / N(s)^p">exponent p <input id="pPw" type="number" min="0.05" max="1" step="0.1" value="0.5"></label>
+      <label class="ctrlOnly bBoltz">&tau; <input id="pTau" type="number" min="0.01" step="0.1" value="1"></label>
+      <label><button id="btnApply" style="font-size:14px;padding:4px 10px;border-radius:7px;border:1px solid #c7cbe0;background:#fff;cursor:pointer">Apply</button></label>
+    </div>
+    <div id="behNote" class="note ctrlOnly" style="margin-top:6px"></div>
+  </section>
+
+  <!-- RIGHT: values -->
+  <section class="right">
+    <div class="card">
+      <h2><span id="barsTitle">The value table V(s)</span> <span class="tag" id="barsTag">after epoch 0</span></h2>
+      <canvas id="barsCanvas" width="1040" height="640"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:linear-gradient(135deg,#818cf8,#4f46e5)"></span><span id="legendEst">ADP estimate V(s)</span></span>
+        <span><span class="sw" style="border:2px dashed #e0a400;background:transparent"></span><span id="legendGhost">true V<sup>&pi;</sup>(s)</span></span>
+        <span><span class="sw" style="background:linear-gradient(135deg,#fdba74,#c2410c)"></span>negative value</span>
+        <label><input type="checkbox" id="chkGhost" checked> show <span id="ghostChkTxt">true V<sup>&pi;</sup></span></label>
+        <label><input type="checkbox" id="chkNums"> show numbers</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>How far are we? <span class="note" style="font-weight:400" id="errSub">average over all states of |V(s) &minus; V<sup>&pi;</sup>(s)|, after each epoch</span></h2>
+      <canvas id="errCanvas" width="1040" height="220"></canvas>
+    </div>
+    <div class="card ctrlOnly">
+      <h2>How well does it act? <span class="note" style="font-weight:400">return G of each epoch, and the regret it adds up: &Sigma; (V*(s<sub>0</sub>) &minus; G)</span></h2>
+      <canvas id="retCanvas" width="1040" height="220"></canvas>
+    </div>
+  </section>
+</main>
+
+<div class="bottom" style="padding:0 22px 22px 22px">
+  <section class="card">
+    <h2>Pseudocode <span class="tag" id="codeTag">Adaptive Dynamic Programming</span></h2>
+    <pre id="code"></pre>
+  </section>
+  <section class="card">
+    <h2>Log</h2>
+    <ul id="log"></ul>
+  </section>
+</div>
+
+<!-- ===================== ALGORITHM LOGIC (no drawing) ===================== -->
+<script>
+const RL = (() => {
+  const ACTIONS = [
+    {name:'up',    dr:-1, dc: 0},
+    {name:'right', dr: 0, dc: 1},
+    {name:'down',  dr: 1, dc: 0},
+    {name:'left',  dr: 0, dc:-1},
+  ];
+
+  function rngFrom(seed){            // mulberry32, reproducible runs
+    let a = seed >>> 0;
+    return function(){
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // World: n x n grid, reward of each cell, success probability p, reward of a failed move.
+  // A successful move lands in the target cell and gives that cell's reward.
+  // A failed move keeps the robot in place and gives failReward.
+  // Moves that leave the grid are not available.
+  function makeWorld(n, rewards, p, failReward){
+    const S = n*n;
+    const rc = s => [Math.floor(s/n), s % n];
+    const id = (r,c) => r*n + c;
+    function target(s, a){
+      const [r,c] = rc(s), A = ACTIONS[a];
+      const r2 = r + A.dr, c2 = c + A.dc;
+      if (r2 < 0 || r2 >= n || c2 < 0 || c2 >= n) return -1;
+      return id(r2, c2);
+    }
+    const valid = [];
+    for (let s = 0; s < S; s++){
+      valid.push([0,1,2,3].filter(a => target(s,a) >= 0));
+    }
+    // true model: list of [s', T(s'|s,a), R(s,a,s')]
+    function trueOutcomes(s, a){
+      const t = target(s, a);
+      const out = [];
+      if (p > 0) out.push([t, p, rewards[t]]);
+      if (p < 1) out.push([s, 1 - p, failReward]);
+      return out;
+    }
+    function step(s, a, rng){
+      const t = target(s, a);
+      if (rng() < p) return {s2: t, r: rewards[t], ok: true};
+      return {s2: s, r: failReward, ok: false};
+    }
+    return {n, S, rc, id, target, valid, rewards, p, failReward, trueOutcomes, step};
+  }
+
+  function sampleAction(pi, s, rng){
+    const u = rng(); let acc = 0;
+    for (let a = 0; a < 4; a++){ acc += pi[s][a]; if (u < acc) return a; }
+    for (let a = 3; a >= 0; a--) if (pi[s][a] > 0) return a;
+    return 0;
+  }
+
+  // start state of an epoch: 'corner' = top-left, 'start' = the world's start cell, else uniform.
+  // Terminal states are never used as start states; without terminals this is exactly the old rule.
+  function startState(world, startMode, rng){
+    const isT = s => typeof world.isTerminal === 'function' && world.isTerminal(s);
+    if (startMode === 'start' && world.start != null && !isT(world.start)) return world.start;
+    if (startMode === 'corner' && !isT(0)) return 0;
+    const cand = [];
+    for (let s = 0; s < world.S; s++) if (!isT(s)) cand.push(s);
+    return cand[Math.floor(rng() * cand.length)];
+  }
+
+  // Gaussian elimination with partial pivoting: solves A x = b.
+  function solveLinear(A, b){
+    const n = b.length;
+    const M = A.map((row, i) => row.slice().concat([b[i]]));
+    for (let col = 0; col < n; col++){
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      [M[col], M[piv]] = [M[piv], M[col]];
+      const d = M[col][col];
+      if (Math.abs(d) < 1e-12) continue;
+      for (let r = 0; r < n; r++){
+        if (r === col) continue;
+        const f = M[r][col] / d;
+        if (f === 0) continue;
+        for (let k = col; k <= n; k++) M[r][k] -= f * M[col][k];
+      }
+    }
+    return M.map((row, i) => Math.abs(row[i]) < 1e-12 ? 0 : row[n] / row[i]);
+  }
+
+  // Policy evaluation by solving, for every s:
+  //   V(s) = sum_a pi(a|s) sum_{s'} T(s'|s,a) [ R(s,a,s') + gamma V(s') ]
+  // outcomes(s,a) returns [[s', T, R], ...]; an empty list means "no data for (s,a)".
+  function evaluatePolicy(world, pi, gamma, outcomes){
+    const S = world.S;
+    const A = [], b = [];
+    for (let s = 0; s < S; s++){
+      const row = new Array(S).fill(0); row[s] = 1; let rhs = 0;
+      for (let a = 0; a < 4; a++){
+        const w = pi[s][a]; if (!w) continue;
+        for (const [s2, T, R] of outcomes(s, a)){
+          row[s2] -= gamma * w * T;
+          rhs += w * T * R;
+        }
+      }
+      A.push(row); b.push(rhs);
+    }
+    return solveLinear(A, b);
+  }
+
+  function trueValues(world, pi, gamma){
+    return evaluatePolicy(world, pi, gamma, (s, a) => world.trueOutcomes(s, a));
+  }
+
+  // Passive ADP, as on the slides:
+  // for i = 1..K: sample a start state; follow pi for M steps (or until a terminal state); estimate T and R; solve the linear equations.
+  function makeADP(world, pi, gamma, K, M, startMode, rng){
+    const S = world.S;
+    const N  = Array.from({length:S}, () => [0,0,0,0]);       // N(s,a)
+    const N3 = Array.from({length:S}, () => [new Map(),new Map(),new Map(),new Map()]); // N(s,a,s')
+    const RS = Array.from({length:S}, () => [new Map(),new Map(),new Map(),new Map()]); // rsum(s,a,s')
+    let That = Array.from({length:S}, () => [[],[],[],[]]);   // learned outcomes [s', T, R]
+    const st = {epoch:0, j:0, s:0, phase:'start', V:new Array(S).fill(0), errors:[], last:null};
+
+    function startEpoch(){
+      st.epoch += 1; st.j = 0;
+      st.s = startState(world, startMode, rng);
+      st.phase = 'steps';
+      return {type:'start', s: st.s};
+    }
+    function doStep(){
+      const s = st.s, a = sampleAction(pi, s, rng);
+      const {s2, r, ok, done} = world.step(s, a, rng);   // done: s2 is terminal
+      N[s][a] += 1;
+      N3[s][a].set(s2, (N3[s][a].get(s2) || 0) + 1);
+      RS[s][a].set(s2, (RS[s][a].get(s2) || 0) + r);
+      st.s = s2; st.j += 1;
+      if (st.j >= M || done) st.phase = 'estimate';          // the epoch ends early at a terminal state
+      st.last = {type:'step', s, a, s2, r, ok, done: !!done};
+      return st.last;
+    }
+    function estimate(){
+      That = Array.from({length:S}, () => [[],[],[],[]]);
+      let pairs = 0;
+      for (let s = 0; s < S; s++) for (let a = 0; a < 4; a++){
+        if (N[s][a] === 0) continue;
+        pairs++;
+        for (const [s2, c] of N3[s][a]) That[s][a].push([s2, c / N[s][a], RS[s][a].get(s2) / c]);
+      }
+      st.phase = 'evaluate';
+      return {type:'estimate', pairs};
+    }
+    function evaluate(trueV){
+      st.V = evaluatePolicy(world, pi, gamma, (s, a) => That[s][a]);
+      let err = 0;                                    // average error over all states
+      for (let s = 0; s < S; s++) err += Math.abs(st.V[s] - trueV[s]);
+      err /= S;
+      st.errors.push(err);
+      st.phase = st.epoch >= K ? 'done' : 'start';
+      return {type:'evaluate', err};
+    }
+    // one "Step" button press
+    function next(trueV){
+      if (st.phase === 'start')    return startEpoch();
+      if (st.phase === 'steps')    return doStep();
+      if (st.phase === 'estimate') return estimate();
+      if (st.phase === 'evaluate') return evaluate(trueV);
+      return {type:'done'};
+    }
+    return {kind:'adp', st, N, N3, RS, get That(){ return That; }, next};
+  }
+
+  // Passive TD, as on the slides:
+  // for i = 1..K: sample a start state; for j = 1..M: follow pi one step, then
+  //   V(s) <- V(s) + alpha (r + gamma V(s') - V(s)),  s <- s'
+  // alphaMode 'const' uses alpha; 'visits' uses 1/N(s).
+  function makeTD(world, pi, gamma, alpha, alphaMode, K, M, startMode, rng){
+    const S = world.S;
+    const N  = Array.from({length:S}, () => [0,0,0,0]);   // visits of (s,a), only for display
+    const Ns = new Array(S).fill(0);                       // visits of s
+    const empty = Array.from({length:S}, () => [[],[],[],[]]);
+    const st = {epoch:0, j:0, s:0, phase:'start', V:new Array(S).fill(0), errors:[], last:null};
+    function startEpoch(){
+      st.epoch += 1; st.j = 0;
+      st.s = startState(world, startMode, rng);
+      st.phase = 'steps';
+      return {type:'start', s: st.s};
+    }
+    function doStep(){
+      const s = st.s, a = sampleAction(pi, s, rng);
+      const {s2, r, ok, done} = world.step(s, a, rng);   // done: s2 is terminal
+      N[s][a] += 1; Ns[s] += 1;
+      const al = alphaMode === 'visits' ? 1 / Ns[s] : alpha;
+      const old = st.V[s], target = done ? r : r + gamma * st.V[s2];   // V = 0 at a terminal
+      st.V[s] = old + al * (target - old);
+      st.s = s2; st.j += 1;
+      if (st.j >= M || done) st.phase = 'epochEnd';          // the epoch ends early at a terminal state
+      st.last = {type:'step', s, a, s2, r, ok, done: !!done, old, target, alpha: al, nv: st.V[s]};
+      return st.last;
+    }
+    function epochEnd(trueV){
+      let err = 0;
+      for (let s = 0; s < S; s++) err += Math.abs(st.V[s] - trueV[s]);
+      err /= S;
+      st.errors.push(err);
+      st.phase = st.epoch >= K ? 'done' : 'start';
+      return {type:'epochEnd', err};
+    }
+    function next(trueV){
+      if (st.phase === 'start')    return startEpoch();
+      if (st.phase === 'steps')    return doStep();
+      if (st.phase === 'epochEnd') return epochEnd(trueV);
+      return {type:'done'};
+    }
+    return {kind:'td', st, N, Ns, That: empty, next};
+  }
+
+  return {ACTIONS, rngFrom, makeWorld, sampleAction, solveLinear, evaluatePolicy, trueValues, makeADP, makeTD};
+})();
+</script>
+
+<!-- ===================== WORLDS (worlds.js) ===================== -->
+<script>
+// worlds.js: richer grid worlds for the RL lab (terminals, traps, per-(s,a) success, random slips).
+// Depends on the global RL (RL.ACTIONS). Exposes RLW = {makeWorld2, WORLD_PRESETS}.
+const RLW = (() => {
+  const ACTIONS = RL.ACTIONS;
+
+  // cfg = {n, rewards, p, pAction, failReward, terminals, traps, start, slip}
+  //  rewards[s]   reward for entering cell s (a trap gives its own reward, a terminal its own reward)
+  //  p            default success probability of a move
+  //  pAction      optional S x 4 matrix; pAction[s][a] (a number) overrides p for (s,a)
+  //  failReward   reward of a failed move
+  //  terminals    cells that end the episode when entered; they have no actions
+  //  traps        cells that give their reward and send the robot to start (Cliff Walking style)
+  //  start        start cell id (required when there are traps)
+  //  slip         'stay': a failed move keeps the robot in place;
+  //               'random': a failed move goes to a uniformly random other valid neighbor
+  //               (stays if there is none). A slip gives failReward, except that landing
+  //               in a trap gives the trap's reward and sends the robot to start.
+  function makeWorld2(cfg){
+    const n = cfg.n || 5;
+    const S = n*n;
+    const rewards = cfg.rewards;
+    const p = cfg.p === undefined ? 1 : cfg.p;
+    const failReward = cfg.failReward === undefined ? 0 : cfg.failReward;
+    const terminals = (cfg.terminals || []).slice();
+    const traps = (cfg.traps || []).slice();
+    const start = cfg.start === undefined ? null : cfg.start;
+    const slip = cfg.slip || 'stay';
+    const pAction = cfg.pAction || null;
+    if (!Array.isArray(rewards) || rewards.length !== S) throw new Error('makeWorld2: rewards must have n*n entries');
+    if (traps.length && (start === null || start < 0 || start >= S)) throw new Error('makeWorld2: traps need a start cell');
+    if (slip !== 'stay' && slip !== 'random') throw new Error("makeWorld2: slip must be 'stay' or 'random'");
+
+    const isT = new Array(S).fill(false); terminals.forEach(s => isT[s] = true);
+    const isTrap = new Array(S).fill(false); traps.forEach(s => isTrap[s] = true);
+    const isTerminal = s => isT[s];
+    const isTrapCell = s => isTrap[s];
+
+    const rc = s => [Math.floor(s/n), s % n];
+    const id = (r,c) => r*n + c;
+    function target(s, a){
+      const [r,c] = rc(s), A = ACTIONS[a];
+      const r2 = r + A.dr, c2 = c + A.dc;
+      if (r2 < 0 || r2 >= n || c2 < 0 || c2 >= n) return -1;
+      return id(r2, c2);
+    }
+    const valid = [];
+    for (let s = 0; s < S; s++){
+      valid.push(isT[s] ? [] : [0,1,2,3].filter(a => target(s,a) >= 0));
+    }
+    function pSucc(s, a){
+      if (pAction && pAction[s] && typeof pAction[s][a] === 'number') return pAction[s][a];
+      return p;
+    }
+    // where the robot ends up, and the reward, when it "enters" cell x
+    function enter(x, r){ return isTrap[x] ? [start, rewards[x]] : [x, r]; }
+    function slipCells(s, a){ return valid[s].filter(b => b !== a).map(b => target(s, b)); }
+
+    // true model: list of [s', T(s'|s,a), R(s,a,s')], duplicates merged (R is the T-weighted mean)
+    function trueOutcomes(s, a){
+      if (isT[s] || valid[s].indexOf(a) < 0) return [];
+      const ps = pSucc(s, a), raw = [];
+      const t = target(s, a);
+      if (ps > 0){ const [x, r] = enter(t, rewards[t]); raw.push([x, ps, r]); }
+      if (ps < 1){
+        const q = 1 - ps;
+        const others = slip === 'random' ? slipCells(s, a) : [];
+        if (others.length === 0) raw.push([s, q, failReward]);
+        else for (const x0 of others){ const [x, r] = enter(x0, failReward); raw.push([x, q / others.length, r]); }
+      }
+      const out = [];
+      for (const [x, T, R] of raw){
+        const e = out.find(o => o[0] === x);
+        if (e){ e[2] = (e[1]*e[2] + T*R) / (e[1] + T); e[1] += T; }
+        else out.push([x, T, R]);
+      }
+      return out;
+    }
+    // sample one move; done = the robot entered a terminal (or was already in one)
+    function step(s, a, rng){
+      if (isT[s] || valid[s].indexOf(a) < 0) return {s2: s, r: 0, ok: false, done: isT[s], trap: false};
+      const ps = pSucc(s, a);
+      if (rng() < ps){
+        const t = target(s, a), [x, r] = enter(t, rewards[t]);
+        return {s2: x, r, ok: true, done: isT[x], trap: isTrap[t]};
+      }
+      const others = slip === 'random' ? slipCells(s, a) : [];
+      if (others.length === 0) return {s2: s, r: failReward, ok: false, done: false, trap: false};
+      const x0 = others[Math.min(others.length - 1, Math.floor(rng() * others.length))];
+      const [x, r] = enter(x0, failReward);
+      return {s2: x, r, ok: false, done: isT[x], trap: isTrap[x0]};
+    }
+    return {n, S, rc, id, target, valid, rewards, p, failReward, trueOutcomes, step,
+            isTerminal, isTrap: isTrapCell, terminals, traps, start, pAction, slip, pSucc};
+  }
+
+  // ---------- helpers for presets ----------
+  const N = 5, S = N*N;
+  const fill = v => new Array(S).fill(v);
+  const cell = (r,c) => r*N + c;
+  // build a deterministic policy from a function (r,c) -> action index (or null for terminals)
+  function detPolicy(world, f){
+    const pi = [];
+    for (let s = 0; s < world.S; s++){
+      const p = [0,0,0,0];
+      if (!(world.isTerminal && world.isTerminal(s))){
+        const [r,c] = world.rc(s);
+        const a = f(r, c, s);
+        if (Array.isArray(a)) a.forEach(([b, w]) => p[b] = w); else p[a] = 1;
+      }
+      pi.push(p);
+    }
+    return pi;
+  }
+  const UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
+  // right or down toward the bottom-right corner
+  const towardCorner = world => detPolicy(world, (r,c) =>
+    c === N-1 ? DOWN : r === N-1 ? RIGHT : [[RIGHT, 0.6], [DOWN, 0.4]]);
+
+  // treasure / slippery
+  const treasureRewards = fill(-0.1); treasureRewards[cell(4,4)] = 10;
+
+  // mini cliff
+  const cliffRewards = fill(-1);
+  [cell(4,1), cell(4,2), cell(4,3)].forEach(s => cliffRewards[s] = -100);
+
+  // two goals: start (2,0), near +1 at (0,0), far +10 at (4,4)
+  const twoRewards = fill(-0.1); twoRewards[cell(0,0)] = 1; twoRewards[cell(4,4)] = 10;
+
+  // risky bridge: start (1,0), goal (1,4); bridge (1,1..3) with traps above and below
+  const bridgeTraps = [cell(0,1), cell(0,2), cell(0,3), cell(2,1), cell(2,2), cell(2,3)];
+  const bridgeRewards = fill(-0.1); bridgeRewards[cell(1,4)] = 10; bridgeTraps.forEach(s => bridgeRewards[s] = -10);
+  const bridgePAction = Array.from({length:S}, () => [null,null,null,null]);
+  [cell(1,1), cell(1,2), cell(1,3)].forEach(s => bridgePAction[s] = [0.6,0.6,0.6,0.6]);
+
+  const WORLD_PRESETS = {
+    treasure: {
+      label: 'Treasure',
+      note: 'Every step costs 0.1 and the +10 treasure ends the episode, so values grow as the robot gets closer.',
+      cfg: {n:N, rewards:treasureRewards, p:0.8, failReward:-0.1, terminals:[cell(4,4)], traps:[], start:cell(0,0), slip:'stay'},
+      gamma: 0.9,
+      policy: towardCorner,
+    },
+    mini_cliff: {
+      label: 'Mini cliff',
+      note: 'The best path walks right along the cliff edge for a return of -6, but each cliff cell costs -100 and sends the robot back to start.',
+      cfg: {n:N, rewards:cliffRewards, p:1, failReward:-1, terminals:[cell(4,4)],
+            traps:[cell(4,1), cell(4,2), cell(4,3)], start:cell(4,0), slip:'stay'},
+      gamma: 1,
+      // default: the safe route (up to row 1, right, down to the goal), return -10 from start
+      policy: world => detPolicy(world, (r,c) => {
+        if (c === N-1) return DOWN;
+        if (r === 0) return DOWN;
+        if (r === 1) return RIGHT;
+        return UP;
+      }),
+    },
+    slippery: {
+      label: 'Slippery',
+      note: 'Half of the moves slip to a random neighbor, so the same policy is worth less and the model has more outcomes to learn.',
+      cfg: {n:N, rewards:treasureRewards, p:0.5, failReward:-0.1, terminals:[cell(4,4)], traps:[], start:cell(0,0), slip:'random'},
+      gamma: 0.9,
+      policy: towardCorner,
+    },
+    two_goals: {
+      label: 'Two goals',
+      note: 'From the start, a small gamma prefers the nearby +1 while a large gamma walks to the far +10.',
+      cfg: {n:N, rewards:twoRewards, p:0.8, failReward:-0.1, terminals:[cell(0,0), cell(4,4)], traps:[], start:cell(2,0), slip:'stay'},
+      gamma: 0.95,
+      // default: head to the nearest goal (ties go to the far one)
+      policy: world => detPolicy(world, (r,c) => {
+        const dNear = r + c, dFar = (N-1-r) + (N-1-c);
+        if (dNear < dFar) return r > 0 ? UP : LEFT;
+        return c < N-1 ? (r < N-1 ? [[RIGHT, 0.5], [DOWN, 0.5]] : RIGHT) : DOWN;
+      }),
+    },
+    risky_bridge: {
+      label: 'Risky bridge',
+      note: 'The 4-step bridge has traps on both sides and only 60% footing, so the 8-step detour on solid ground is worth more.',
+      cfg: {n:N, rewards:bridgeRewards, p:1, pAction:bridgePAction, failReward:-0.1, terminals:[cell(1,4)],
+            traps:bridgeTraps, start:cell(1,0), slip:'random'},
+      gamma: 0.95,
+      // default: the safe detour through row 3
+      policy: world => detPolicy(world, (r,c) => {
+        if (r === 1 && c >= 1) return RIGHT;          // on the bridge (or next to the goal): keep going
+        if (c === N-1) return r === 0 ? DOWN : UP;    // last column: toward the goal
+        if (r === 3) return RIGHT;                    // the safe corridor
+        if (r === 4) return UP;
+        return DOWN;                                  // rows 0..2 on the left: go down to row 3
+      }),
+    },
+  };
+
+  return {makeWorld2, WORLD_PRESETS};
+})();
+</script>
+
+<!-- ===================== CONTROL ALGORITHMS (algos.js) ===================== -->
+<script>
+// ===================== CONTROL ALGORITHMS (no drawing) =====================
+// Value iteration (ground truth), SARSA and Q-learning, in the same style as the RL IIFE:
+// agent objects keep their state in `st`, and next(Vstar) does one "Step" button unit of work.
+// World interface: S, n, valid[s], step(s,a,rng) -> {s2,r,ok}, trueOutcomes(s,a) -> [[s2,T,R],...],
+// optional isTerminal(s), optional start (cell id or null).
+const RLA = (() => {
+  const TIE = 1e-12;
+  const isTerm = (world, s) => typeof world.isTerminal === 'function' ? !!world.isTerminal(s) : false;
+
+  // ---------- value iteration: V(s) = max_a sum_{s'} T(s'|s,a) [R(s,a,s') + gamma V(s')] ----------
+  function valueIteration(world, gamma, tol = 1e-9, maxIter = 20000){
+    const S = world.S;
+    let V = new Array(S).fill(0);
+    const Q = Array.from({length:S}, () => [NaN, NaN, NaN, NaN]);
+    const qOf = (s, a, Vv) => {
+      let q = 0;
+      for (const [s2, T, R] of world.trueOutcomes(s, a)) q += T * (R + gamma * (isTerm(world, s2) ? 0 : Vv[s2]));
+      return q;
+    };
+    let iters = 0;
+    for (; iters < maxIter; iters++){
+      const V2 = new Array(S).fill(0);
+      let delta = 0;
+      for (let s = 0; s < S; s++){
+        if (isTerm(world, s) || world.valid[s].length === 0) continue;
+        let best = -Infinity;
+        for (const a of world.valid[s]) best = Math.max(best, qOf(s, a, V));
+        V2[s] = best;
+        delta = Math.max(delta, Math.abs(best - V[s]));
+      }
+      V = V2;
+      if (delta < tol) { iters++; break; }
+    }
+    const greedy = [];
+    for (let s = 0; s < S; s++){
+      const row = [0, 0, 0, 0];
+      if (!isTerm(world, s) && world.valid[s].length){
+        let ba = -1, bq = -Infinity;
+        for (const a of world.valid[s]){            // valid[] is sorted, so ties -> lowest id
+          Q[s][a] = qOf(s, a, V);
+          if (Q[s][a] > bq + TIE){ bq = Q[s][a]; ba = a; }
+        }
+        row[ba] = 1;
+      }
+      greedy.push(row);
+    }
+    return {V, Q, greedy, iters};
+  }
+
+  // ---------- shared machinery for SARSA and Q-learning ----------
+  function makeControl(kind, world, opts){
+    const S = world.S;
+    const gamma = opts.gamma, alpha = opts.alpha ?? 0.1, alphaMode = opts.alphaMode || 'const';
+    const K = opts.K, M = opts.M, startMode = opts.startMode || 'random';
+    const beh = Object.assign({type:'egreedy', eps:0.1, decay:'none', c:0.5, tau:1}, opts.behavior || {});
+    const rng = opts.rng || Math.random;
+    const term = s => isTerm(world, s);
+    const nonTerm = [];
+    for (let s = 0; s < S; s++) if (!term(s) && world.valid[s].length) nonTerm.push(s);
+
+    const N  = Array.from({length:S}, () => [0,0,0,0]);   // N(s,a): updates of (s,a)
+    const Ns = new Array(S).fill(0);                       // N(s): actions chosen in s
+    const st = {epoch:0, j:0, s:0, a:null, phase:'start',
+                Q: Array.from({length:S}, () => [0,0,0,0]), V: new Array(S).fill(0),
+                errors:[], returns:[], regret:[], last:null,
+                s0:0, G:0, disc:1, aExplored:false, aEps:null};
+
+    const maxQ = s => {
+      if (term(s) || !world.valid[s].length) return 0;
+      let m = -Infinity; for (const a of world.valid[s]) m = Math.max(m, st.Q[s][a]); return m;
+    };
+    const greedySet = s => { const m = maxQ(s); return world.valid[s].filter(a => st.Q[s][a] >= m - TIE); };
+    const syncV = s => { st.V[s] = maxQ(s); };
+
+    // eps(s): constant, or GLIE eps(s) = c / N(s)^pw (Singh et al. 2000 use pw = 1), N(s) counting this visit
+    function epsilonAt(s){
+      if (beh.decay === 'glie') return Math.min(1, beh.c / Math.pow(Ns[s] + 1, beh.pw ?? 1));
+      return beh.eps;
+    }
+    // a ~ pi_b(.|s); returns {a, explored, eps}
+    function choose(s){
+      const v = world.valid[s], gs = greedySet(s), eps = epsilonAt(s);
+      Ns[s] += 1;
+      let a;
+      if (beh.type === 'boltzmann'){
+        const m = maxQ(s), w = v.map(b => Math.exp((st.Q[s][b] - m) / beh.tau));
+        const tot = w.reduce((x, y) => x + y, 0);
+        let u = rng() * tot; a = v[v.length - 1];
+        for (let k = 0; k < v.length; k++){ u -= w[k]; if (u < 0){ a = v[k]; break; } }
+      } else if (rng() < eps) a = v[Math.floor(rng() * v.length)];
+      else a = gs[Math.floor(rng() * gs.length)];
+      return {a, explored: !gs.includes(a), eps};
+    }
+    function sampleStart(){
+      if (startMode === 'corner' && !term(0) && world.valid[0].length) return 0;
+      if (startMode === 'start' && world.start != null && !term(world.start)) return world.start;
+      return nonTerm[Math.floor(rng() * nonTerm.length)];
+    }
+
+    function startEpoch(){
+      st.epoch += 1; st.j = 0;
+      st.s = st.s0 = sampleStart(); st.G = 0; st.disc = 1;
+      st.phase = 'steps';
+      if (kind === 'sarsa'){
+        const c = choose(st.s); st.a = c.a; st.aExplored = c.explored; st.aEps = c.eps;
+        st.last = {type:'start', s: st.s, a: st.a, explored: c.explored, eps: c.eps, line: 4, lines: [4]};
+      } else {
+        st.a = null;
+        st.last = {type:'start', s: st.s, line: 4, lines: [4]};
+      }
+      return st.last;
+    }
+    function doStep(){
+      const s = st.s, lines = [5];
+      let a, explored, eps;
+      if (kind === 'ql'){ const c = choose(s); a = c.a; explored = c.explored; eps = c.eps; lines.push(6); }
+      else { a = st.a; explored = st.aExplored; eps = st.aEps; }
+      lines.push(kind === 'ql' ? 7 : 6);
+      const {s2, r, ok} = world.step(s, a, rng);
+      const terminal = term(s2);
+      let a2 = null, a2Explored = false, a2Eps = null, target;
+      if (kind === 'sarsa'){
+        if (!terminal && world.valid[s2].length){ const c = choose(s2); a2 = c.a; a2Explored = c.explored; a2Eps = c.eps; lines.push(7); }
+        target = terminal ? r : r + gamma * (a2 === null ? 0 : st.Q[s2][a2]);
+      } else {
+        target = terminal ? r : r + gamma * maxQ(s2);
+      }
+      lines.push(terminal ? 8 : 9, 10, 11);
+      N[s][a] += 1;
+      const al = alphaMode === 'visits' ? 1 / N[s][a] : alpha;
+      const old = st.Q[s][a];
+      st.Q[s][a] = old + al * (target - old);
+      syncV(s);
+      st.G += st.disc * r; st.disc *= gamma;
+      st.s = s2; st.a = a2; st.aExplored = a2Explored; st.aEps = a2Eps; st.j += 1;
+      if (st.j >= M || terminal || !world.valid[s2].length) st.phase = 'epochEnd';
+      st.last = {type:'step', s, a, r, s2, ok, explored, eps, old, target, alpha: al, nv: st.Q[s][a],
+                 terminal, line: 10, lines};
+      if (kind === 'sarsa'){ st.last.a2 = a2; st.last.a2Explored = a2Explored; }
+      return st.last;
+    }
+    function epochEnd(Vstar){
+      let err = 0;
+      for (let s = 0; s < S; s++) err += Math.abs(st.V[s] - Vstar[s]);
+      err /= S;
+      st.errors.push(err);
+      st.returns.push(st.G);
+      const prev = st.regret.length ? st.regret[st.regret.length - 1] : 0;
+      st.regret.push(prev + (Vstar[st.s0] - st.G));
+      st.phase = st.epoch >= K ? 'done' : 'start';
+      st.last = {type:'epochEnd', err, G: st.G, regret: st.regret[st.regret.length - 1], line: 3, lines: [3]};
+      return st.last;
+    }
+    // one "Step" button press
+    function next(Vstar){
+      if (st.phase === 'start')    return startEpoch();
+      if (st.phase === 'steps')    return doStep();
+      if (st.phase === 'epochEnd') return epochEnd(Vstar);
+      return {type:'done', line: 12, lines: [12]};
+    }
+    // greedy policy of the current Q: uniform over tied best actions (deterministic when unique)
+    function greedyPolicy(){
+      const pi = [];
+      for (let s = 0; s < S; s++){
+        const row = [0,0,0,0];
+        if (!term(s) && world.valid[s].length){ const g = greedySet(s); g.forEach(a => row[a] = 1 / g.length); }
+        pi.push(row);
+      }
+      return pi;
+    }
+    return {kind, st, N, Ns, next, greedyPolicy, epsilonAt};
+  }
+
+  const makeSARSA     = (world, opts) => makeControl('sarsa', world, opts);
+  const makeQLearning = (world, opts) => makeControl('ql', world, opts);
+
+  // ---------- pseudocode (same lines as the slides) ----------
+  const CODE_SARSA = [
+    ['<span class="kw">procedure</span> SARSA(&rho;, &gamma;, &alpha;, K, M):     <span class="cm">// &pi;<sub>b</sub>: built from Q, e.g. &epsilon;-greedy</span>'],
+    ['    set Q(s,a) &larr; 0 for every pair (s,a)'],
+    ['    <span class="kw">for</span> i = 1 .. K:                            <span class="cm">// K epochs</span>'],
+    ['        sample a start state s ~ &rho;,   choose a ~ &pi;<sub>b</sub>(&middot;|s)'],
+    ['        <span class="kw">for</span> j = 1 .. M, <span class="kw">while</span> s is not terminal:'],
+    ['            take action a, observe r and s\''],
+    ['            choose the next action a\' ~ &pi;<sub>b</sub>(&middot;|s\')'],
+    ['            <span class="kw">if</span> s\' is terminal: y &larr; r'],
+    ['            <span class="kw">else</span>: y &larr; r + &gamma; Q(s\',a\')'],
+    ['            Q(s,a) &larr; Q(s,a) + &alpha; (y &minus; Q(s,a))'],
+    ['            s &larr; s\',   a &larr; a\''],
+    ['    <span class="kw">return</span> Q'],
+  ];
+  const CODE_QL = [
+    ['<span class="kw">procedure</span> QLearning(&rho;, &gamma;, &alpha;, K, M):     <span class="cm">// &pi;<sub>b</sub>: built from Q, e.g. &epsilon;-greedy</span>'],
+    ['    set Q(s,a) &larr; 0 for every pair (s,a)'],
+    ['    <span class="kw">for</span> i = 1 .. K:                            <span class="cm">// K epochs</span>'],
+    ['        sample a start state s ~ &rho;'],
+    ['        <span class="kw">for</span> j = 1 .. M, <span class="kw">while</span> s is not terminal:'],
+    ['            choose a ~ &pi;<sub>b</sub>(&middot;|s)'],
+    ['            take action a, observe r and s\''],
+    ['            <span class="kw">if</span> s\' is terminal: y &larr; r'],
+    ['            <span class="kw">else</span>: y &larr; r + &gamma; max<sub>a\'</sub> Q(s\',a\')      <span class="cm">// the greedy action in s\'</span>'],
+    ['            Q(s,a) &larr; Q(s,a) + &alpha; (y &minus; Q(s,a))'],
+    ['            s &larr; s\''],
+    ['    <span class="kw">return</span> Q'],
+  ];
+  const LAST_SARSA = CODE_SARSA.length, LAST_QL = CODE_QL.length;
+
+  return {valueIteration, makeSARSA, makeQLearning, CODE_SARSA, CODE_QL, LAST_SARSA, LAST_QL};
+})();
+if (typeof module !== 'undefined') module.exports = RLA;
+</script>
+
+<!-- ===================== PRESETS ===================== -->
+<script>
+const PRESETS = (() => {
+  const rewardsDefault = [
+    0, 0, 0, 1, 0,
+    0, 2, 0, 0, 0,
+    0, 0, 0, 0, 1,
+    1, 0, 0, 0, 0,
+    0, 0, 1, 0, 10,
+  ];
+  // policy toward the treasure in the bottom-right corner
+  function towardTreasure(world){
+    const n = world.n, pi = [];
+    for (let s = 0; s < world.S; s++){
+      const [r,c] = world.rc(s); const p = [0,0,0,0];
+      if (r === n-1 && c === n-1){ p[0] = 0.5; p[3] = 0.5; }       // on the treasure: step away
+      else if (c === n-1) p[2] = 1;                                // last column: down
+      else if (r === n-1) p[1] = 1;                                // last row: right
+      else { p[1] = 0.6; p[2] = 0.4; }                             // right or down
+      pi.push(p);
+    }
+    return pi;
+  }
+  function uniform(world){
+    return world.valid.map(v => { const p = [0,0,0,0]; v.forEach(a => p[a] = 1 / v.length); return p; });
+  }
+  // a loop in the top-left 2x2 block; everywhere else go up or left toward it
+  function cornerLoop(world){
+    const pi = [];
+    for (let s = 0; s < world.S; s++){
+      const [r,c] = world.rc(s); const p = [0,0,0,0];
+      if (r === 0 && c === 0) p[1] = 1;
+      else if (r === 0 && c === 1) p[2] = 1;
+      else if (r === 1 && c === 1) p[3] = 1;
+      else if (r === 1 && c === 0) p[0] = 1;
+      else if (r === 0) p[3] = 1;
+      else if (c === 0) p[0] = 1;
+      else { p[0] = 0.5; p[3] = 0.5; }
+      pi.push(p);
+    }
+    return pi;
+  }
+  // classic worlds: no terminal states, the robot keeps walking
+  const classic = (P, label, note) => Object.assign(P, {group:'classic', label, note,
+    cfg: {n:5, rewards:P.rewards, p:P.p, failReward:P.fail, terminals:[], traps:[], start:null, slip:'stay'}});
+  const out = {
+    default: classic({K:20, M:25, p:0.8, fail:-1, gamma:0.9, start:'random', rewards:rewardsDefault, policy:towardTreasure},
+      'Treasure hunt', 'There is no terminal state: the robot keeps walking and collects the reward of every cell it enters. The +10 treasure waits in the corner.'),
+    few:     classic({K:2,  M:25, p:0.8, fail:-1, gamma:0.9, start:'random', rewards:rewardsDefault, policy:towardTreasure},
+      'Only 2 epochs', 'The treasure hunt with only 2 epochs: the robot has seen just a few pairs (s,a), so the estimate is rough.'),
+    unseen:  classic({K:20, M:25, p:0.8, fail:-1, gamma:0.9, start:'corner', rewards:rewardsDefault, policy:cornerLoop},
+      'Never visited cells', 'The policy loops in the top-left corner, so most cells are never visited and nothing is learned about them.'),
+    random:  classic({K:30, M:25, p:0.8, fail:-1, gamma:0.9, start:'random', rewards:rewardsDefault, policy:uniform},
+      'Uniform random policy', 'Every available action has the same probability, so the robot wanders over the whole grid.'),
+  };
+  // episodic worlds from worlds.js: terminals, traps, a start cell
+  for (const [key, W] of Object.entries(RLW.WORLD_PRESETS)){
+    out[key] = {group:'episodic', label:W.label, note:W.note, K:30, M:50,
+                p: W.cfg.p === undefined ? 1 : W.cfg.p, fail: W.cfg.failReward === undefined ? 0 : W.cfg.failReward,
+                gamma:W.gamma, start:'random', rewards:W.cfg.rewards, cfg:W.cfg, policy:W.policy};
+  }
+  // defaults for SARSA / Q-learning (control needs many more epochs)
+  const CTRL = {K:500, M:50, start:'random', alpha:0.1, alphaMode:'const', eps:0.1, c:0.9, pw:0.5, tau:1};
+  for (const k of Object.keys(out)) out[k].ctrl = Object.assign({}, CTRL);
+  out.unseen.ctrl.start = 'corner';
+  // on the cliff, the optimistic Q = 0 already explores; a faster GLIE schedule converges within K = 1000
+  Object.assign(out.mini_cliff.ctrl, {K:1000, c:0.5, pw:1});
+  return out;
+})();
+</script>
+
+<!-- ===================== DRAWING AND UI ===================== -->
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const N = 5, CELL = 86, PAD = 20;
+  const ARROW_SYM = ['↑','→','↓','←'];
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  let world, pi, gamma, K, M, startMode, seed, rng, agent, trueV, VI = null;
+  let presetName = 'default', cfg = PRESETS.default.cfg, rewards = cfg.rewards.slice();
+  let lastRaw = null;                                   // last raw result of world.step (for traps)
+  let shownV = new Array(N*N).fill(0), animFrom = null, animTo = null, animT0 = 0;
+  let robot = {x:0, y:0, fromX:0, fromY:0, toX:0, toY:0, t0:0, dur:1, shake:0, visible:false, then:null};
+  let running = false, timer = null, selected = -1;
+
+  // ---------- pseudocode ----------
+  const CODE_ADP = [
+    ['<span class="kw">procedure</span> Adaptive Dynamic Programming(&pi;, &rho;, &gamma;, K, M):     <span class="cm">// &rho;: start-state distribution</span>'],
+    ['    set all counts N(s,a), N(s,a,s\'), rsum(s,a,s\') to 0'],
+    ['    <span class="kw">for</span> i = 1 .. K:                  <span class="cm">// K epochs</span>'],
+    ['        sample a start state s ~ &rho;'],
+    ['        <span class="kw">for</span> j = 1 .. M, <span class="kw">while</span> s is not terminal:   <span class="cm">// follow the policy</span>'],
+    ['            a ~ &pi;(&middot;|s),  (r, s\') &larr; EnvironmentStep(s, a)'],
+    ['            N(s,a) &larr; N(s,a)+1,  N(s,a,s\') &larr; N(s,a,s\')+1'],
+    ['            rsum(s,a,s\') &larr; rsum(s,a,s\') + r,  s &larr; s\''],
+    ['        <span class="cm">// estimate the model</span>'],
+    ['        <span class="kw">for each</span> s, a, s\' with N(s,a) &gt; 0:'],
+    ['            T&#770;(s\'|s,a) &larr; N(s,a,s\') / N(s,a)'],
+    ['            <span class="kw">if</span> N(s,a,s\') &gt; 0: R&#770;(s,a,s\') &larr; rsum(s,a,s\') / N(s,a,s\')'],
+    ['        <span class="cm">// evaluate the policy: solve the linear equations, one for every state s</span>'],
+    ['        V &larr; solution of: V(s) = &Sigma;<sub>a</sub> &pi;(a|s) &Sigma;<sub>s\'</sub> T&#770;(s\'|s,a)[R&#770;(s,a,s\') + &gamma;V(s\')]'],
+    ['    <span class="kw">return</span> V'],
+  ];
+  const CODE_TD = [
+    ['<span class="kw">procedure</span> Temporal-Difference Learning(&pi;, &rho;, &gamma;, &alpha;, K, M):     <span class="cm">// &alpha;: learning rate</span>'],
+    ['    set V(s) &larr; 0 for every state s'],
+    ['    <span class="kw">for</span> i = 1 .. K:                  <span class="cm">// K epochs</span>'],
+    ['        sample a start state s ~ &rho;'],
+    ['        <span class="kw">for</span> j = 1 .. M, <span class="kw">while</span> s is not terminal:   <span class="cm">// follow the policy</span>'],
+    ['            a ~ &pi;(&middot;|s),  (r, s\') &larr; EnvironmentStep(s, a)'],
+    ['            V(s) &larr; V(s) + &alpha; (r + &gamma;V(s\') &minus; V(s))     <span class="cm">// V(s\') = 0 at a terminal s\'</span>'],
+    ['            s &larr; s\''],
+    ['    <span class="kw">return</span> V'],
+  ];
+  const ALGO = {
+    adp:   {code: CODE_ADP,       title: 'Adaptive Dynamic Programming', short: 'ADP',        last: 15},
+    td:    {code: CODE_TD,        title: 'Temporal-Difference Learning', short: 'TD',         last: 9},
+    sarsa: {code: RLA.CODE_SARSA, title: 'SARSA',                        short: 'SARSA',      last: RLA.LAST_SARSA},
+    ql:    {code: RLA.CODE_QL,    title: 'Q-Learning',                   short: 'Q-learning', last: RLA.LAST_QL},
+  };
+  let algo = 'adp';
+  const isCtrl = (a = algo) => a === 'sarsa' || a === 'ql';
+  function renderCode(){
+    $('code').innerHTML = ALGO[algo].code.map((l, i) =>
+      `<span class="ln" id="ln${i+1}"><span class="num">${i+1}</span>${l[0]}</span>`).join('');
+  }
+  function highlight(lines){
+    document.querySelectorAll('#code .ln').forEach(e => e.classList.remove('on'));
+    lines.forEach(k => { const e = $('ln'+k); if (e) e.classList.add('on'); });
+  }
+
+  // ---------- log ----------
+  const cellName = s => { const [r,c] = world.rc(s); return `(${r+1},${c+1})`; };
+  const fmt = (x, d=2) => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(d);
+  const fmtR = r => fmt(r, Math.abs(r % 1) > 1e-9 ? (Math.abs(r * 10 % 1) > 1e-9 ? 2 : 1) : 0);
+  const actName = a => RL.ACTIONS[a].name;
+  const fmtEps = e => e > 0 && e < 0.1 ? e.toPrecision(2) : fmt(e);
+  function log(msg){
+    const li = document.createElement('li'); li.innerHTML = msg;
+    $('log').prepend(li);
+    while ($('log').children.length > 60) $('log').lastChild.remove();
+  }
+
+  // ---------- presets dropdown ----------
+  (function buildPresetMenu(){
+    const groups = {classic: 'No terminal state', episodic: 'Episodic: goals, cliffs, a start cell'};
+    let html = '';
+    for (const [g, title] of Object.entries(groups)){
+      html += `<optgroup label="${title}">`;
+      for (const [k, P] of Object.entries(PRESETS)) if (P.group === g) html += `<option value="${k}">${P.label}</option>`;
+      html += '</optgroup>';
+    }
+    $('preset').innerHTML = html;
+  })();
+
+  // ---------- setup ----------
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  function readParams(){
+    K = Math.max(1, +$('pK').value | 0);
+    M = Math.max(1, +$('pM').value | 0);
+    const hasTerminal = (cfg.terminals || []).length > 0;          // gamma = 1 only when episodes can end
+    gamma = clamp(+$('pG').value || 0, 0, hasTerminal ? 1 : 0.99);
+    startMode = $('pStart').value;
+    seed = +$('pSeed').value | 0;
+    const p = clamp(+$('pP').value, 0, 1);
+    world = RLW.makeWorld2(Object.assign({}, cfg, {rewards, p, failReward: +$('pFail').value}));
+  }
+  function readBehavior(){
+    return {type: $('pBeh').value, eps: clamp(+$('pEps').value, 0, 1), decay: $('pDecay').value,
+            c: Math.max(1e-6, +$('pC').value), pw: clamp(+$('pPw').value, 0.01, 1), tau: Math.max(1e-3, +$('pTau').value)};
+  }
+  function updateBehaviorUI(){
+    const b = $('pBeh').value, d = $('pDecay').value;
+    document.querySelectorAll('.bEg').forEach(e => e.style.display = b === 'egreedy' ? '' : 'none');
+    document.querySelectorAll('.bGlie').forEach(e => e.style.display = b === 'egreedy' && d === 'glie' ? '' : 'none');
+    document.querySelectorAll('.bBoltz').forEach(e => e.style.display = b === 'boltzmann' ? '' : 'none');
+    $('pEps').disabled = d === 'glie';
+    const B = readBehavior();
+    $('behNote').innerHTML = b === 'boltzmann'
+      ? `Boltzmann: &pi;<sub>b</sub>(a|s) &prop; exp(Q(s,a) / &tau;) with &tau; = ${fmt(B.tau)}. A small &tau; is almost greedy, a large &tau; is almost uniform.`
+      : d === 'glie'
+        ? `GLIE: &epsilon;(s) = min(1, c / N(s)<sup>p</sup>) = min(1, ${fmt(B.c)} / N(s)<sup>${fmt(B.pw)}</sup>), N(s) = actions chosen in s so far. Exploration fades in every state, slower for a smaller p.`
+        : `&epsilon;-greedy: with probability &epsilon; = ${fmt(B.eps)} pick a random available action, otherwise a greedy one. &epsilon; stays fixed.`;
+    $('optVisits').textContent = isCtrl() ? '1/N(s,a)' : '1/N(s)';
+  }
+  function setFamilyDefaults(){
+    const P = PRESETS[presetName];
+    if (isCtrl()){
+      const D = P.ctrl;
+      $('pK').value = D.K; $('pM').value = D.M; $('pStart').value = D.start;
+      $('pA').value = D.alpha; $('pAMode').value = D.alphaMode;
+      $('pEps').value = D.eps; $('pC').value = D.c; $('pPw').value = D.pw; $('pTau').value = D.tau;
+    } else {
+      $('pK').value = P.K; $('pM').value = P.M; $('pStart').value = P.start;
+    }
+    updateBehaviorUI();
+  }
+  function loadPreset(name){
+    const P = PRESETS[name];
+    presetName = name; cfg = P.cfg;
+    rewards = cfg.rewards.slice();
+    $('pP').value = P.p; $('pFail').value = P.fail; $('pG').value = P.gamma;
+    $('presetNote').textContent = P.note;
+    setFamilyDefaults();
+    readParams();
+    pi = P.policy(world);
+    selected = -1;
+    resetRun();
+  }
+  function resetRun(){
+    stop();
+    readParams();
+    rng = RL.rngFrom(seed);
+    VI = RLA.valueIteration(world, gamma);
+    // the agents see the world through this wrapper, so the UI can read the raw step (trap or not)
+    const aw = Object.assign({}, world, {step: (s, a, r) => (lastRaw = world.step(s, a, r))});
+    const alpha = clamp(+$('pA').value, 0.001, 1), alphaMode = $('pAMode').value;
+    if (isCtrl()){
+      trueV = VI.V;
+      const opts = {gamma, alpha, alphaMode, K, M, startMode, behavior: readBehavior(), rng};
+      agent = algo === 'sarsa' ? RLA.makeSARSA(aw, opts) : RLA.makeQLearning(aw, opts);
+    } else {
+      trueV = RL.trueValues(world, pi, gamma);
+      agent = algo === 'td'
+        ? RL.makeTD(aw, pi, gamma, alpha, alphaMode, K, M, startMode, rng)
+        : RL.makeADP(aw, pi, gamma, K, M, startMode, rng);
+    }
+    document.body.className = algo + (isCtrl() ? ' ctrl' : ' passive');
+    if (isCtrl() && document.querySelector('input[name=mode]:checked').value === 'policy')
+      document.querySelector('input[name=mode][value=inspect]').checked = true;
+    $('codeTag').textContent = ALGO[algo].title;
+    if (isCtrl()){
+      $('barsTitle').innerHTML = 'The value table max<sub>a</sub> Q(s,a)';
+      $('legendEst').innerHTML = `${ALGO[algo].short} estimate max<sub>a</sub> Q(s,a)`;
+      $('legendGhost').innerHTML = 'optimal V*(s)';
+      $('ghostChkTxt').innerHTML = 'V*';
+      $('errSub').innerHTML = 'average over all states of |max<sub>a</sub> Q(s,a) &minus; V*(s)|, after each epoch';
+      $('inspectTxt').textContent = 'inspect its Q-values';
+    } else {
+      $('barsTitle').innerHTML = 'The value table V(s)';
+      $('legendEst').innerHTML = `${ALGO[algo].short} estimate V(s)`;
+      $('legendGhost').innerHTML = 'true V<sup>&pi;</sup>(s)';
+      $('ghostChkTxt').innerHTML = 'true V<sup>&pi;</sup>';
+      $('errSub').innerHTML = 'average over all states of |V(s) &minus; V<sup>&pi;</sup>(s)|, after each epoch';
+      $('inspectTxt').textContent = 'inspect the model';
+    }
+    updateBehaviorUI();
+    renderCode();
+    shownV = new Array(N*N).fill(0); animFrom = animTo = null;
+    robot.visible = false; robot.then = null;
+    $('log').innerHTML = '';
+    log('Ready. Press <b>Step</b> to start epoch 1.');
+    highlight([1,2]);
+    updateStatus(); drawGrid(); drawBars(); drawErr(); drawRet(); renderInspector();
+  }
+
+  // ---------- stepping ----------
+  function speedMs(){ const v = +$('speed').value; return Math.round(900 / v); }
+  // where the robot fell, if the last move entered a trap (null if not, or if the trap cell is unknown)
+  function trapCellOf(ev){
+    if (!lastRaw || !lastRaw.trap) return null;
+    return lastRaw.ok ? world.target(ev.s, ev.a) : -1;
+  }
+  function moveText(ev){
+    const trap = trapCellOf(ev);
+    if (trap !== null) return trap >= 0
+      ? `fell into the cliff at ${cellName(trap)} and went back to start ${cellName(ev.s2)}`
+      : `slipped into a cliff and went back to start ${cellName(ev.s2)}`;
+    if (ev.ok) return `moved to ${cellName(ev.s2)}` + (world.isTerminal(ev.s2) ? ' (terminal: the epoch ends)' : '');
+    if (ev.s2 !== ev.s) return `<span style="color:var(--bad)">slipped</span> to ${cellName(ev.s2)}` + (world.isTerminal(ev.s2) ? ' (terminal: the epoch ends)' : '');
+    return `the move <span style="color:var(--bad)">failed</span>, stayed`;
+  }
+  function exploreTag(explored, eps){
+    const B = readBehavior();
+    const tail = B.type === 'boltzmann' ? `Boltzmann, &tau; = ${fmt(B.tau)}` : `&epsilon; = ${fmtEps(eps)}`;
+    return explored ? `<span class="ex">exploration</span>, ${tail}` : `<span class="gr">greedy</span>, ${tail}`;
+  }
+  function advance(quick){
+    const ev = agent.next(trueV);
+    if (isCtrl()) return advanceCtrl(ev, quick);
+    const st = agent.st;
+    if (ev.type === 'start'){
+      highlight([3,4]);
+      placeRobot(ev.s);
+      log(`Epoch ${st.epoch}: start in ${cellName(ev.s)}.`);
+    } else if (ev.type === 'step'){
+      highlight([5,6,7,8]);
+      moveRobot(ev, quick);
+      let msg = `${cellName(ev.s)}: chose <b>${actName(ev.a)}</b>, ${moveText(ev)}, r = ${fmtR(ev.r)}.`;
+      if (agent.kind === 'td'){
+        msg += ev.done
+          ? ` V${cellName(ev.s)}: ${fmt(ev.old)} &rarr; <b>${fmt(ev.nv)}</b> (s' is terminal, target = r = ${fmt(ev.target)}, &alpha; = ${fmt(ev.alpha)}).`
+          : ` V${cellName(ev.s)}: ${fmt(ev.old)} &rarr; <b>${fmt(ev.nv)}</b> (target ${fmt(ev.target)}, &alpha; = ${fmt(ev.alpha)}).`;
+        if (!quick) animateBars(st.V, Math.min(350, speedMs()*0.7));
+      }
+      log(msg);
+    } else if (ev.type === 'epochEnd'){
+      highlight([3]);
+      animateBars(st.V);
+      log(`End of epoch ${st.epoch}. Average |V &minus; V<sup>&pi;</sup>| = ${fmt(ev.err)}.`);
+      drawErr();
+      if (st.phase === 'done'){ log(`Done: ${K} epochs.`); highlight([ALGO[algo].last]); stop(); }
+    } else if (ev.type === 'estimate'){
+      highlight([9,10,11,12]);
+      log(`End of epoch ${st.epoch}: estimated T&#770; and R&#770; from the counts (${ev.pairs} pairs (s,a) seen so far).`);
+      renderInspector();
+    } else if (ev.type === 'evaluate'){
+      highlight([13,14]);
+      animateBars(st.V);
+      log(`Solved the ${world.S} linear equations. Average |V &minus; V<sup>&pi;</sup>| = ${fmt(ev.err)}.`);
+      drawErr();
+      if (st.phase === 'done'){ log(`Done: ${K} epochs.`); highlight([15]); stop(); }
+    } else {
+      highlight([ALGO[algo].last]); stop();
+    }
+    updateStatus(); drawGrid(); renderInspector();
+    return ev;
+  }
+  function advanceCtrl(ev, quick){
+    const st = agent.st;
+    if (ev.lines) highlight(ev.lines);
+    if (ev.type === 'start'){
+      placeRobot(ev.s);
+      let msg = `Epoch ${st.epoch}: start in ${cellName(ev.s)}.`;
+      if (algo === 'sarsa') msg += ` First action a = <b>${actName(ev.a)}</b> (${exploreTag(ev.explored, ev.eps)}).`;
+      log(msg);
+    } else if (ev.type === 'step'){
+      moveRobot(ev, quick);
+      const s = cellName(ev.s), A = actName(ev.a);
+      const how = algo === 'sarsa' ? `chosen earlier as a', ${exploreTag(ev.explored, ev.eps)}` : exploreTag(ev.explored, ev.eps);
+      let msg = `${s}: a = <b>${A}</b> (${how}), ${moveText(ev)}, r = ${fmtR(ev.r)}.<br>`;
+      const qn = gamma > 0 ? (ev.target - ev.r) / gamma : 0;     // the Q value used in the target
+      if (ev.terminal) msg += `s' is terminal, so y = r = ${fmt(ev.target)}`;
+      else if (algo === 'sarsa')
+        msg += `a' = <b>${actName(ev.a2)}</b> (${ev.a2Explored ? '<span class="ex">exploration</span>' : '<span class="gr">greedy</span>'}), ` +
+               `y = r + &gamma; Q(s',a') = ${fmt(ev.r)} + ${fmt(gamma)} &times; ${fmt(qn)} = ${fmt(ev.target)}`;
+      else msg += `y = r + &gamma; max<sub>a'</sub> Q(s',a') = ${fmt(ev.r)} + ${fmt(gamma)} &times; ${fmt(qn)} = ${fmt(ev.target)}`;
+      msg += `; Q(${s}, ${A}): ${fmt(ev.old)} &rarr; <b>${fmt(ev.nv)}</b> (&alpha; = ${fmt(ev.alpha)}).`;
+      log(msg);
+      if (!quick) animateBars(st.V, Math.min(350, speedMs()*0.7));
+    } else if (ev.type === 'epochEnd'){
+      animateBars(st.V);
+      log(`End of epoch ${st.epoch}: return G = ${fmt(ev.G)}, cumulative regret ${fmt(ev.regret, 1)}, average |max Q &minus; V*| = ${fmt(ev.err)}.`);
+      drawErr(); drawRet();
+      if (st.phase === 'done'){ log(`Done: ${K} epochs.`); highlight([ALGO[algo].last]); stop(); }
+    } else {
+      highlight([ALGO[algo].last]); stop();
+    }
+    updateStatus(); drawGrid(); renderInspector();
+    return ev;
+  }
+  function runEpoch(){
+    stop();
+    const target = agent.st.phase === 'start' ? agent.st.epoch + 1 : agent.st.epoch;
+    if (agent.st.phase === 'done') return;
+    let guard = 0;
+    while (guard++ < 5000){
+      const ev = advance(true);
+      if (ev.type === 'evaluate' || ev.type === 'epochEnd' || ev.type === 'done') break;
+      if (agent.st.epoch > target) break;
+    }
+  }
+  // many epochs at once: no per-step drawing or logging
+  function runEpochs(n){
+    stop();
+    if (agent.st.phase === 'done') return;
+    const from = agent.st.epoch + (agent.st.phase === 'start' ? 1 : 0);
+    let ends = 0, guard = 0;
+    while (guard++ < 5e6){
+      const ev = agent.next(trueV);
+      if (ev.type === 'epochEnd' || ev.type === 'evaluate'){ if (++ends >= n) break; }
+      if (ev.type === 'done' || agent.st.phase === 'done') break;
+    }
+    const st = agent.st;
+    placeRobot(st.s);
+    animateBars(st.V);
+    const e = st.errors.length ? fmt(st.errors[st.errors.length - 1]) : '-';
+    let msg = `Ran epochs ${from} to ${st.epoch} at once. Average error now ${e}.`;
+    if (isCtrl() && st.returns.length){
+      const R = st.returns.slice(-Math.min(20, st.returns.length));
+      msg += ` Mean return of the last ${R.length} epochs: ${fmt(R.reduce((u, v) => u + v, 0) / R.length)}. Cumulative regret ${fmt(st.regret[st.regret.length - 1], 1)}.`;
+    }
+    log(msg);
+    highlight([3]);
+    if (st.phase === 'done'){ log(`Done: ${K} epochs.`); highlight([ALGO[algo].last]); }
+    updateStatus(); drawGrid(); drawErr(); drawRet(); renderInspector();
+  }
+  function tick(){
+    if (!running) return;
+    const ev = advance(false);
+    if (agent.st.phase === 'done' || ev.type === 'done'){ stop(); return; }
+    timer = setTimeout(tick, (ev.type === 'evaluate' || ev.type === 'epochEnd') ? Math.max(700, speedMs()) : speedMs());
+  }
+  function start(){ if (agent.st.phase === 'done') return; running = true; $('btnRun').textContent = 'Pause'; tick(); }
+  function stop(){ running = false; clearTimeout(timer); $('btnRun').textContent = 'Run'; }
+
+  function updateStatus(){
+    const st = agent.st;
+    $('stEpoch').textContent = st.epoch; $('stK').textContent = K;
+    $('stStep').textContent = st.j; $('stM').textContent = M;
+    const names = {start: st.epoch === 0 ? 'ready' : 'next epoch',
+                   steps: isCtrl() ? 'act, observe, update Q' : agent.kind === 'td' ? 'follow &pi; and update V' : 'follow &pi;',
+                   estimate:'estimate model', evaluate:'solve equations', epochEnd:'end of epoch', done:'done'};
+    $('stPhase').innerHTML = names[st.phase];
+    $('barsTag').textContent = agent.kind === 'adp' ? `after epoch ${st.errors.length}` : `epoch ${st.epoch}, step ${st.j}`;
+    const done = st.phase === 'done';
+    $('btnStep').disabled = done; $('btnEpoch').disabled = done; $('btnRun').disabled = done; $('btnFast').disabled = done;
+  }
+
+  // ---------- grid (SVG) ----------
+  const cx = s => PAD + world.rc(s)[1]*CELL + CELL/2;
+  const cy = s => PAD + world.rc(s)[0]*CELL + CELL/2;
+  function placeRobot(s){
+    robot.visible = true; robot.then = null;
+    robot.x = robot.fromX = robot.toX = cx(s); robot.y = robot.fromY = robot.toY = cy(s);
+    robot.shake = 0;
+  }
+  function moveRobot(ev, quick){
+    if (quick){ placeRobot(ev.s2); return; }
+    const trap = trapCellOf(ev);
+    robot.fromX = robot.x; robot.fromY = robot.y;
+    robot.t0 = performance.now(); robot.dur = Math.min(420, speedMs() * 0.8);
+    robot.then = null;
+    if (trap !== null && trap >= 0){                       // walk into the cliff, then back to start
+      robot.toX = cx(trap); robot.toY = cy(trap); robot.shake = 1;
+      robot.then = {x: cx(ev.s2), y: cy(ev.s2)};
+      popup(trap, ev.r);
+    } else {
+      robot.toX = cx(ev.s2); robot.toY = cy(ev.s2);
+      robot.shake = ev.ok ? 0 : 1;
+      popup(ev.s2, ev.r);
+    }
+  }
+  function popup(s, r){
+    const svg = $('grid');
+    const t = document.createElementNS(svgNS, 'text');
+    t.setAttribute('x', cx(s) + 22); t.setAttribute('y', cy(s) - 22);
+    t.setAttribute('font-size', '20'); t.setAttribute('font-weight', '700');
+    t.setAttribute('fill', r < 0 ? '#c2410c' : '#15803d');
+    t.textContent = (r > 0 ? '+' : '') + fmtR(r);
+    svg.appendChild(t);
+    const t0 = performance.now();
+    (function fly(now){
+      const k = Math.min(1, (now - t0) / 900);
+      t.setAttribute('y', cy(s) - 22 - 28*k); t.setAttribute('opacity', 1 - k);
+      if (k < 1) requestAnimationFrame(fly); else t.remove();
+    })(t0);
+  }
+  // the most common reward of ordinary cells: it is the "background", cells with another reward get a label
+  function baseReward(){
+    const cnt = new Map();
+    for (let s = 0; s < world.S; s++){
+      if (world.isTerminal(s) || world.isTrap(s)) continue;
+      cnt.set(rewards[s], (cnt.get(rewards[s]) || 0) + 1);
+    }
+    let best = 0, bc = -1;
+    for (const [r, c] of cnt) if (c > bc){ bc = c; best = r; }
+    return best;
+  }
+  function rewardColor(r, base){
+    if (r === base) return '#f7f8fc';
+    if (r < base) return '#fde2d6';
+    const k = Math.min(1, (r - base) / 10);
+    const a = [255, 248, 214], b = [252, 196, 25];
+    const c = a.map((v, i) => Math.round(v + (b[i] - v) * k));
+    return `rgb(${c})`;
+  }
+  const TIE = 1e-6;
+  function drawGrid(){
+    const svg = $('grid');
+    [...svg.querySelectorAll('.static')].forEach(e => e.remove());
+    const g = document.createElementNS(svgNS, 'g'); g.setAttribute('class', 'static');
+    const base = baseReward();
+    let html = `<defs>
+      <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter>
+      <linearGradient id="robotBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5b4fc"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+      <linearGradient id="goalG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#86efac"/></linearGradient>
+      <pattern id="cliffP" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="12" height="12" fill="#7c2d12"/><rect width="5" height="12" fill="#9a3412"/></pattern>
+      <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker>
+      <marker id="ahW" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fde68a"/></marker>
+    </defs>`;
+    const greedy = isCtrl() ? agent.greedyPolicy() : null;
+    const showOpt = isCtrl() && $('chkOpt').checked;
+    for (let s = 0; s < world.S; s++){
+      const [r,c] = world.rc(s), x = PAD + c*CELL, y = PAD + r*CELL;
+      const sel = s === selected, term = world.isTerminal(s), trap = world.isTrap(s);
+      const fill = term ? 'url(#goalG)' : trap ? 'url(#cliffP)' : rewardColor(rewards[s], base);
+      const stroke = sel ? '#4f46e5' : term ? '#16a34a' : trap ? '#431407' : '#d5daea';
+      html += `<rect x="${x+3}" y="${y+3}" width="${CELL-6}" height="${CELL-6}" rx="12" fill="${fill}"
+                stroke="${stroke}" stroke-width="${sel ? 3 : term || trap ? 2 : 1.2}" filter="url(#sh)" data-s="${s}" class="cellRect" style="cursor:pointer"/>`;
+      if (term){
+        // goal flag
+        const fx = x + CELL/2 - 8, fy = y + 20;
+        html += `<line x1="${fx}" y1="${fy}" x2="${fx}" y2="${fy+40}" stroke="#14532d" stroke-width="3" stroke-linecap="round" pointer-events="none"/>
+                 <path d="M${fx},${fy} L${fx+26},${fy+8} L${fx},${fy+16} z" fill="#16a34a" pointer-events="none"/>
+                 <text x="${x+CELL/2}" y="${y+CELL-12}" font-size="12" font-weight="700" text-anchor="middle" fill="#14532d" pointer-events="none">GOAL ${rewards[s] > 0 ? '+' : ''}${fmtR(rewards[s])}</text>`;
+      } else if (trap){
+        html += `<text x="${x+CELL/2}" y="${y+CELL/2-4}" font-size="13" font-weight="800" text-anchor="middle" fill="#fff7ed" letter-spacing="1" pointer-events="none">CLIFF</text>
+                 <text x="${x+CELL/2}" y="${y+CELL/2+14}" font-size="13" font-weight="700" text-anchor="middle" fill="#fed7aa" pointer-events="none">${fmtR(rewards[s])}</text>`;
+      } else if (rewards[s] !== base){
+        html += `<text x="${x+10}" y="${y+22}" font-size="15" font-weight="700" fill="${rewards[s] < base ? '#b45309' : '#8a6400'}" pointer-events="none">${rewards[s] > 0 ? '+' : ''}${fmtR(rewards[s])}</text>`;
+      }
+      if (!term && world.valid[s].some(a => Math.abs(world.pSucc(s, a) - world.p) > 1e-9)){
+        const ps = world.pSucc(s, world.valid[s][0]);
+        html += `<text x="${x+CELL-10}" y="${y+20}" font-size="12" font-weight="700" text-anchor="end" fill="#7c3aed" pointer-events="none">p=${fmt(ps)}</text>`;
+      }
+      if (world.start === s){
+        html += `<circle cx="${x+17}" cy="${y+CELL-17}" r="10" fill="#4f46e5" pointer-events="none"/>
+                 <text x="${x+17}" y="${y+CELL-12.5}" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" pointer-events="none">S</text>`;
+      }
+      if (term || trap) continue;                          // no arrows on goals and cliffs
+      const mx = x + CELL/2, my = y + CELL/2;
+      // optimal actions from value iteration, drawn as a gold halo under the arrows
+      if (showOpt){
+        const vs = VI.V[s];
+        for (const a of world.valid[s]){
+          if (!(VI.Q[s][a] >= vs - TIE * Math.max(1, Math.abs(vs)))) continue;
+          const A = RL.ACTIONS[a];
+          html += `<line x1="${mx + A.dc*8}" y1="${my + A.dr*8}" x2="${mx + A.dc*34}" y2="${my + A.dr*34}" stroke="#f59e0b" stroke-opacity=".5"
+                     stroke-width="11" stroke-linecap="round" pointer-events="none"/>`;
+        }
+      }
+      // policy arrows: pi(a|s) for passive learning, the greedy policy of Q for control
+      const row = isCtrl() ? greedy[s] : pi[s];
+      for (let a = 0; a < 4; a++){
+        const w = row[a]; if (!w) continue;
+        const A = RL.ACTIONS[a];
+        const L = 30, x2 = mx + A.dc*L, y2 = my + A.dr*L;
+        const col = trap ? '#fde68a' : '#6366f1';
+        html += `<line x1="${mx + A.dc*10}" y1="${my + A.dr*10}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-opacity="${0.35 + 0.65*w}"
+                   stroke-width="${2 + 4*w}" stroke-linecap="round" marker-end="url(#${trap ? 'ahW' : 'ah'})" pointer-events="none"/>`;
+      }
+      const ns = agent ? agent.N[s].reduce((u,v) => u+v, 0) : 0;
+      html += `<text x="${x+CELL-10}" y="${y+CELL-10}" font-size="12" text-anchor="end" fill="${trap ? '#fed7aa' : '#8b93a8'}"
+                 stroke="${trap ? '#7c2d12' : '#ffffff'}" stroke-width="3" paint-order="stroke" pointer-events="none">N=${ns}</text>`;
+    }
+    g.innerHTML = html;
+    svg.insertBefore(g, svg.firstChild);
+    g.querySelectorAll('.cellRect').forEach(e => e.addEventListener('click', () => onCell(+e.dataset.s)));
+    // one line under the grid about the rewards that are not written on the cells
+    const slip = world.slip === 'random' ? 'slips to a random neighbor' : 'stays';
+    let note = `Unlabeled cells give r = ${fmtR(base)} when entered. A failed move ${slip} and gives r = ${fmtR(world.failReward)}.`;
+    if (world.traps.length) note += ' A cliff sends the robot back to S.';
+    if (isCtrl()) note += ' Arrows: greedy actions of Q' + (showOpt ? ', gold: optimal actions.' : '.');
+    $('gridNote').innerHTML = note;
+  }
+  function drawRobot(now){
+    const svg = $('grid');
+    let rb = svg.querySelector('#robot');
+    if (!rb){
+      rb = document.createElementNS(svgNS, 'g'); rb.setAttribute('id', 'robot');
+      rb.setAttribute('pointer-events', 'none');
+      rb.innerHTML = `
+        <ellipse cx="0" cy="26" rx="20" ry="5" fill="rgba(30,30,80,.18)"/>
+        <line x1="0" y1="-26" x2="0" y2="-17" stroke="#4f46e5" stroke-width="3"/>
+        <circle cx="0" cy="-28" r="4" fill="#f59e0b"/>
+        <rect x="-19" y="-17" width="38" height="30" rx="9" fill="url(#robotBody)" stroke="#3730a3" stroke-width="1.5"/>
+        <rect x="-13" y="-11" width="26" height="14" rx="6" fill="#eef2ff"/>
+        <circle cx="-6" cy="-4" r="3" fill="#1e1b4b"/><circle cx="6" cy="-4" r="3" fill="#1e1b4b"/>
+        <rect x="-14" y="13" width="28" height="9" rx="3" fill="#4338ca"/>
+        <circle cx="-9" cy="23" r="3.5" fill="#1e1b4b"/><circle cx="9" cy="23" r="3.5" fill="#1e1b4b"/>`;
+      svg.appendChild(rb);
+    }
+    svg.appendChild(rb);   // keep on top
+    if (!robot.visible){ rb.setAttribute('display', 'none'); return; }
+    rb.removeAttribute('display');
+    const k = Math.min(1, (now - robot.t0) / robot.dur);
+    const e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+    robot.x = robot.fromX + (robot.toX - robot.fromX) * e;
+    robot.y = robot.fromY + (robot.toY - robot.fromY) * e;
+    const shake = robot.shake && k < 1 ? Math.sin(k * Math.PI * 6) * 5 : 0;
+    const hop = (robot.toX !== robot.fromX || robot.toY !== robot.fromY) && k < 1 ? -Math.sin(k*Math.PI)*8 : 0;
+    rb.setAttribute('transform', `translate(${robot.x + shake},${robot.y + hop})`);
+    if (k >= 1 && robot.then){                          // second leg: back to the start cell
+      robot.fromX = robot.x; robot.fromY = robot.y; robot.toX = robot.then.x; robot.toY = robot.then.y;
+      robot.t0 = now; robot.shake = 0; robot.then = null;
+    }
+  }
+
+  // ---------- inspector ----------
+  function renderInspector(){
+    const box = $('inspector');
+    const mode = document.querySelector('input[name=mode]:checked').value;
+    if (selected < 0){
+      box.innerHTML = isCtrl()
+        ? 'Click a cell to see its four Q-values, the optimal Q*, and the counts N(s,a).'
+        : 'Click a cell to see its counts N(s,a) and the learned model next to the true one.';
+      return;
+    }
+    const s = selected, term = world.isTerminal(s), trap = world.isTrap(s);
+    const kindNote = term ? `<br><span class="note">Terminal state: the epoch ends when the robot enters it, and its value is 0.</span>`
+                   : trap ? `<br><span class="note">Cliff: entering it gives r = ${fmtR(rewards[s])} and sends the robot back to the start cell.</span>` : '';
+    if (mode === 'reward'){
+      box.innerHTML = `Reward of cell ${cellName(s)}: <input id="rwIn" type="number" step="1" value="${rewards[s]}" style="width:80px;font-size:14px">
+        <button id="rwOk" style="font-size:14px">Set</button> <span class="note">(changing the world restarts the run)</span>${kindNote}`;
+      $('rwOk').onclick = () => { rewards[s] = +$('rwIn').value; const keep = selected; resetRun(); selected = keep; drawGrid(); renderInspector(); };
+      return;
+    }
+    if (mode === 'inspect' && isCtrl()){
+      if (term){ box.innerHTML = `<b>Cell ${cellName(s)}</b>${kindNote}<br><span class="note">There are no actions here, so there is no Q(s,a).</span>`; return; }
+      const gr = agent.greedyPolicy()[s], vs = VI.V[s];
+      let rows = '';
+      for (const a of world.valid[s]){
+        const opt = VI.Q[s][a] >= vs - TIE * Math.max(1, Math.abs(vs));
+        rows += `<tr><td><b>${actName(a)}</b> ${ARROW_SYM[a]}</td><td>${fmt(agent.st.Q[s][a])}${gr[a] ? ' &#9733;' : ''}</td>
+          <td>${fmt(VI.Q[s][a])}${opt ? ' <span style="color:#d97706">&#9733;</span>' : ''}</td><td>${agent.N[s][a]}</td></tr>`;
+      }
+      const B = readBehavior();
+      const epsTxt = B.type === 'egreedy' ? `, &nbsp; next &epsilon;(s) = ${fmtEps(agent.epsilonAt(s))}` : '';
+      box.innerHTML = `<b>Cell ${cellName(s)}</b> &nbsp; max<sub>a</sub> Q(s,a) = ${fmt(agent.st.V[s])}, &nbsp; V*(s) = ${fmt(vs)}
+        <br>Actions chosen here N(s) = ${agent.Ns[s]}${epsTxt}${kindNote}
+        <table><tr><th>action a</th><th>Q(s,a)</th><th>Q*(s,a)</th><th>N(s,a)</th></tr>${rows}</table>
+        <span class="note">&#9733; in the Q column: greedy now (the arrows). &#9733; in the Q* column: optimal. Q* comes from value iteration on the true model; the robot never sees it.</span>`;
+      return;
+    }
+    if (mode === 'inspect' && agent.kind === 'td'){
+      const al = $('pAMode').value === 'visits' ? `1/N(s) = ${agent.Ns[s] ? fmt(1/(agent.Ns[s]+1)) : '1.00'} next` : fmt(+$('pA').value);
+      box.innerHTML = `<b>Cell ${cellName(s)}</b> &nbsp; V(s) = ${fmt(agent.st.V[s])}, &nbsp; V<sup>&pi;</sup>(s) = ${fmt(trueV[s])}
+        <br>Visits N(s) = ${agent.Ns[s]}, &nbsp; &alpha; = ${al}${kindNote}
+        <br><span class="note">TD keeps no model: there is no T&#770; and no R&#770; to show. Each visit moves V(s) toward its TD target.</span>`;
+      return;
+    }
+    if (mode === 'policy'){
+      const v = world.valid[s];
+      if (!v.length){ box.innerHTML = `<b>Cell ${cellName(s)}</b>${kindNote}<br><span class="note">There are no actions here, so there is no policy to set.</span>`; return; }
+      const last = v[v.length - 1];
+      let rows = '';
+      v.forEach(a => {
+        const isLast = a === last;
+        rows += `<tr><td><b>${actName(a)}</b> ${ARROW_SYM[a]}</td><td>${isLast
+          ? `<span id="piLast" style="font-weight:700">${fmt(pi[s][a])}</span> <span class="note">= 1 &minus; sum of the others</span>`
+          : `<input class="piIn" data-a="${a}" type="number" min="0" max="1" step="0.05" value="${fmt(pi[s][a])}" style="width:80px;font-size:14px">`}</td></tr>`;
+      });
+      box.innerHTML = `<b>Policy in cell ${cellName(s)}</b>: choose &pi;(a|s) for each available action.
+        <table><tr><th>action a</th><th>&pi;(a|s)</th></tr>${rows}</table>
+        <button id="piOk" style="font-size:14px;margin-top:4px">Set policy</button>
+        <span id="piMsg" class="note">(changing the policy restarts the run)</span>`;
+      const ins = [...box.querySelectorAll('.piIn')];
+      const refresh = () => {
+        const sum = ins.reduce((u, e) => u + Math.max(0, +e.value || 0), 0);
+        const rest = 1 - sum, ok = rest >= -1e-9;
+        $('piLast').textContent = fmt(Math.max(0, rest));
+        $('piLast').style.color = ok ? 'var(--ink)' : 'var(--bad)';
+        $('piOk').disabled = !ok;
+        $('piMsg').innerHTML = ok ? '(changing the policy restarts the run)'
+                                  : '<span style="color:var(--bad)">The probabilities add up to more than 1.</span>';
+        return ok ? rest : null;
+      };
+      ins.forEach(e => e.oninput = refresh);
+      refresh();
+      $('piOk').onclick = () => {
+        const rest = refresh(); if (rest === null) return;
+        const p = [0,0,0,0];
+        ins.forEach(e => p[+e.dataset.a] = Math.max(0, +e.value || 0));
+        p[last] = Math.max(0, rest);
+        pi[s] = p;
+        const keep = selected;
+        resetRun();
+        selected = keep; drawGrid(); renderInspector();
+        log(`New policy in ${cellName(s)}: ${v.map(a => actName(a) + ' ' + fmt(p[a])).join(', ')}. The run restarted.`);
+      };
+      return;
+    }
+    // ADP: learned model next to the true one, one row per outcome s'
+    if (term){ box.innerHTML = `<b>Cell ${cellName(s)}</b> &nbsp; V(s) = 0${kindNote}`; return; }
+    const That = agent.That;
+    let rows = '';
+    for (const a of world.valid[s]){
+      const truth = world.trueOutcomes(s, a), learned = That[s][a];
+      const keys = truth.map(o => o[0]);
+      learned.forEach(o => { if (!keys.includes(o[0])) keys.push(o[0]); });
+      keys.forEach((x, k) => {
+        const t = truth.find(o => o[0] === x), l = learned.find(o => o[0] === x);
+        const where = x === s ? 'stay' : x === world.start && world.traps.length ? `start ${cellName(x)}` : cellName(x);
+        rows += `<tr>${k === 0 ? `<td rowspan="${keys.length}"><b>${actName(a)}</b> ${ARROW_SYM[a]}</td><td rowspan="${keys.length}">${fmt(pi[s][a])}</td><td rowspan="${keys.length}">${agent.N[s][a]}</td>` : ''}
+          <td>${where}</td><td>${l ? fmt(l[1]) : '&ndash;'} <span class="note">/ ${t ? fmt(t[1]) : '0.00'}</span></td>
+          <td>${l ? fmt(l[2], 1) : '&ndash;'} <span class="note">/ ${t ? fmt(t[2], 1) : '&ndash;'}</span></td></tr>`;
+      });
+    }
+    box.innerHTML = `<b>Cell ${cellName(s)}</b> &nbsp; V(s) = ${fmt(agent.st.V[s])}, &nbsp; V<sup>&pi;</sup>(s) = ${fmt(trueV[s])}${kindNote}
+      <table><tr><th>action a</th><th>&pi;(a|s)</th><th>N(s,a)</th><th>s'</th><th>T&#770;(s'|s,a) / true</th><th>R&#770; / true</th></tr>${rows}</table>
+      <span class="note">T&#770; and R&#770; are updated at the end of each epoch. Pairs with N(s,a) = 0 have no model yet and add nothing to V(s).</span>`;
+  }
+  function onCell(s){
+    selected = s;
+    drawGrid(); renderInspector();
+  }
+
+  // ---------- 3D bars (canvas) ----------
+  let animDur = 700;
+  function animateBars(target, dur){
+    animFrom = shownV.slice(); animTo = target.slice(); animT0 = performance.now(); animDur = dur || 700;
+  }
+  function drawBars(){
+    const cv = $('barsCanvas'), ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const tw = 150, th = 75;                       // tile width/height in the iso view
+    const bw = tw * 0.30, bh = th * 0.30;          // half sizes of the bar footprint
+    const showGhost = $('chkGhost').checked, showNums = $('chkNums').checked;
+    let vmax = 1e-9, pmax = 0, nmax = 0;
+    for (let s = 0; s < world.S; s++){
+      for (const v of [trueV[s], shownV[s]]){ vmax = Math.max(vmax, Math.abs(v)); pmax = Math.max(pmax, v); nmax = Math.max(nmax, -v); }
+    }
+    // scale and vertical offset so that tall positive and deep negative bars both fit
+    const HMAX = 210, sc = Math.min(HMAX / vmax, 250 / Math.max(1e-9, pmax + nmax));
+    const ox = W/2, oy = Math.min(250, 261 - nmax * sc);
+    const iso = (r, c) => [ox + (c - r) * tw/2, oy + (c + r) * th/2];
+    // bars, back to front; negative bars hang below a see-through floor, positive bars stand on it
+    const order = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) order.push([r, c]);
+    order.sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]) || u[1] - v[1]);
+    const foot = (r, c) => { const [x0, y0] = iso(r, c); return [x0, y0 + th/2]; };   // footprint center
+    function bar(s, x, y){
+      const v = shownV[s], h = v * sc, neg = v < 0, top = y - h;
+      const T = [[x, top - bh], [x + bw, top], [x, top + bh], [x - bw, top]];
+      const B = [[x, y - bh], [x + bw, y], [x, y + bh], [x - bw, y]];
+      if (Math.abs(h) > 0.5){
+        ctx.beginPath(); ctx.moveTo(...T[3]); ctx.lineTo(...T[2]); ctx.lineTo(...B[2]); ctx.lineTo(...B[3]); ctx.closePath();
+        ctx.fillStyle = neg ? '#ea580c' : '#4f46e5'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(...T[2]); ctx.lineTo(...T[1]); ctx.lineTo(...B[1]); ctx.lineTo(...B[2]); ctx.closePath();
+        ctx.fillStyle = neg ? '#c2410c' : '#3730a3'; ctx.fill();
+      }
+      ctx.beginPath(); ctx.moveTo(...T[0]); ctx.lineTo(...T[1]); ctx.lineTo(...T[2]); ctx.lineTo(...T[3]); ctx.closePath();
+      const gr = ctx.createLinearGradient(x - bw, top - bh, x + bw, top + bh);
+      if (neg){ gr.addColorStop(0, '#fed7aa'); gr.addColorStop(1, '#fb923c'); }
+      else    { gr.addColorStop(0, '#c7d2fe'); gr.addColorStop(1, '#818cf8'); }
+      ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = 'rgba(30,27,75,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // ghost: V^pi (passive) or V* (control)
+    function ghost(s, x, y){
+      const gh = trueV[s] * sc, gt = y - gh;
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#d29a00'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x, gt - bh); ctx.lineTo(x + bw, gt); ctx.lineTo(x, gt + bh); ctx.lineTo(x - bw, gt); ctx.closePath(); ctx.stroke();
+      ctx.globalAlpha = .5;
+      ctx.beginPath(); ctx.moveTo(x - bw, gt); ctx.lineTo(x - bw, y); ctx.moveTo(x + bw, gt); ctx.lineTo(x + bw, y); ctx.moveTo(x, gt + bh); ctx.lineTo(x, y + bh); ctx.stroke();
+      ctx.restore();
+    }
+    for (const [r, c] of order){                               // below the floor
+      const s = r*N + c, [x, y] = foot(r, c);
+      if (shownV[s] < 0) bar(s, x, y);
+      if (showGhost && trueV[s] < 0) ghost(s, x, y);
+    }
+    // floor (see-through when some value is negative)
+    ctx.save(); if (nmax > 0) ctx.globalAlpha = 0.4;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+      const [x, y] = iso(r, c), s = r*N + c;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + tw/2, y + th/2); ctx.lineTo(x, y + th); ctx.lineTo(x - tw/2, y + th/2); ctx.closePath();
+      ctx.fillStyle = world.isTerminal(s) ? '#bbf7d0' : world.isTrap(s) ? '#c2a294' : (r + c) % 2 ? '#e7eaf5' : '#f1f3fa'; ctx.fill();
+      ctx.strokeStyle = '#d3d8e8'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+    for (const [r, c] of order){                               // on the floor
+      const s = r*N + c, [x, y] = foot(r, c);
+      if (shownV[s] >= 0) bar(s, x, y);
+      else {                                                   // the opening of a hanging bar
+        ctx.beginPath(); ctx.moveTo(x, y - bh); ctx.lineTo(x + bw, y); ctx.lineTo(x, y + bh); ctx.lineTo(x - bw, y); ctx.closePath();
+        ctx.strokeStyle = 'rgba(194,65,12,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      if (showGhost && trueV[s] >= 0) ghost(s, x, y);
+    }
+    if (showNums){
+      ctx.font = '600 20px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#1e1b4b';
+      for (const [r, c] of order){
+        const s = r*N + c, [x, y] = foot(r, c), top = y - Math.max(0, shownV[s]) * sc;
+        ctx.fillText(fmt(shownV[s], 1), x, top - bh - 8);
+      }
+    }
+    ctx.font = '600 22px Segoe UI, Arial'; ctx.fillStyle = '#5b6478'; ctx.textAlign = 'center';
+    const [ax, ay] = iso(0, N); ctx.fillText('columns →', ax + 40, ay - 6);
+    const [bx, by] = iso(N, 0); ctx.fillText('← rows', bx - 40, by - 6);
+  }
+  function axes(ctx, L, T, R, B, ymin, ymax, xlabel, d){
+    ctx.strokeStyle = '#d3d8e8'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+    ctx.font = '20px Segoe UI, Arial'; ctx.fillStyle = '#5b6478';
+    ctx.textAlign = 'right'; ctx.fillText(fmt(ymax, d), L - 8, T + 8); ctx.fillText(fmt(ymin, d), L - 8, B + 6);
+    if (ymin < 0 && ymax > 0){
+      const yz = B - (B - T) * (0 - ymin) / (ymax - ymin);
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(L, yz); ctx.lineTo(R, yz); ctx.stroke(); ctx.restore();
+      if (yz - T > 22 && B - yz > 22) ctx.fillText('0', L - 8, yz + 6);
+    }
+    ctx.textAlign = 'center'; ctx.fillText(xlabel, (L + R)/2, B + 32);
+  }
+  function drawErr(){
+    const cv = $('errCanvas'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const e = agent.st.errors, L = 70, R = 20, T = 18, B = 40;
+    const emax = Math.max(1e-9, ...e, 0.0001);
+    axes(ctx, L, T, W - R, H - B, 0, emax, 'epoch', 1);
+    if (!e.length) return;
+    const n = Math.max(K, e.length);
+    const xs = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1));
+    const ys = v => H - B - (H - B - T) * (v / emax);
+    ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = e.length > 200 ? 2.5 : 3.5; ctx.beginPath();
+    e.forEach((v, i) => i ? ctx.lineTo(xs(i), ys(v)) : ctx.moveTo(xs(i), ys(v))); ctx.stroke();
+    if (e.length <= 60) e.forEach((v, i) => { ctx.beginPath(); ctx.arc(xs(i), ys(v), 5, 0, 7); ctx.fillStyle = '#7c3aed'; ctx.fill(); });
+    ctx.textAlign = 'left'; ctx.fillStyle = '#312e81'; ctx.font = '600 20px Segoe UI, Arial';
+    ctx.fillText(fmt(e[e.length - 1]), Math.min(xs(e.length - 1) + 10, W - 80), Math.max(T + 34, ys(e[e.length - 1]) - 8));
+  }
+  // return per epoch (left) and cumulative regret (right)
+  function drawRet(){
+    const cv = $('retCanvas'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    if (!isCtrl()) return;
+    const G = agent.st.returns, Rg = agent.st.regret;
+    const T = 34, B = H - 40, n = Math.max(K, G.length, 2);
+    const panels = [{L: 80, R: W/2 - 24, data: G, title: 'return G per epoch (thin), average of the last 20 (thick)'},
+                    {L: W/2 + 80, R: W - 20, data: Rg, title: 'cumulative regret'}];
+    panels.forEach((P, k) => {
+      ctx.font = '600 18px Segoe UI, Arial'; ctx.fillStyle = '#312e81'; ctx.textAlign = 'left';
+      ctx.fillText(P.title, P.L - 60, 20);
+      let lo = Math.min(0, ...P.data), hi = Math.max(0, ...P.data);
+      if (k === 0){ const best = Math.max(...trueV); hi = Math.max(hi, best); }
+      if (hi - lo < 1e-9) hi = lo + 1;
+      axes(ctx, P.L, T, P.R, B, lo, hi, 'epoch', 1);
+      if (!P.data.length) return;
+      const xs = i => P.L + (P.R - P.L) * (i / (n - 1));
+      const ys = v => B - (B - T) * (v - lo) / (hi - lo);
+      if (k === 0){
+        ctx.strokeStyle = 'rgba(124,58,237,.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+        P.data.forEach((v, i) => i ? ctx.lineTo(xs(i), ys(v)) : ctx.moveTo(xs(i), ys(v))); ctx.stroke();
+        ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 3.5; ctx.beginPath();
+        let acc = 0;
+        P.data.forEach((v, i) => { acc += v; if (i >= 20) acc -= P.data[i - 20]; const m = acc / Math.min(i + 1, 20);
+                                   i ? ctx.lineTo(xs(i), ys(m)) : ctx.moveTo(xs(i), ys(m)); });
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#c2410c'; ctx.lineWidth = 3.5; ctx.beginPath();
+        P.data.forEach((v, i) => i ? ctx.lineTo(xs(i), ys(v)) : ctx.moveTo(xs(i), ys(v))); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.fillStyle = '#9a3412'; ctx.font = '600 20px Segoe UI, Arial';
+        const v = P.data[P.data.length - 1];
+        ctx.fillText(fmt(v, 1), Math.min(xs(P.data.length - 1) + 10, P.R - 70), Math.max(T + 30, ys(v) - 8));
+      }
+    });
+  }
+
+  // ---------- animation loop ----------
+  function frame(now){
+    if (animTo){
+      const k = Math.min(1, (now - animT0) / animDur), ez = 1 - Math.pow(1 - k, 3);
+      shownV = animFrom.map((v, i) => v + (animTo[i] - v) * ez);
+      if (k >= 1){ shownV = animTo.slice(); animTo = null; }
+      drawBars();
+    }
+    drawRobot(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- wiring ----------
+  $('btnStep').onclick = () => { stop(); advance(false); };
+  $('btnEpoch').onclick = runEpoch;
+  $('btnFast').onclick = () => runEpochs(100);
+  $('btnRun').onclick = () => running ? stop() : start();
+  $('btnReset').onclick = resetRun;
+  $('btnApply').onclick = resetRun;
+  $('preset').onchange = e => loadPreset(e.target.value);
+  $('algoSelect').onchange = e => {
+    const was = isCtrl();
+    algo = e.target.value; selected = -1;
+    if (was !== isCtrl()) setFamilyDefaults();
+    resetRun();
+  };
+  $('pBeh').onchange = () => { updateBehaviorUI(); resetRun(); };
+  $('pDecay').onchange = () => { updateBehaviorUI(); resetRun(); };
+  ['pEps', 'pC', 'pPw', 'pTau'].forEach(id => $(id).addEventListener('input', updateBehaviorUI));
+  $('chkGhost').onchange = drawBars; $('chkNums').onchange = drawBars;
+  $('chkOpt').onchange = drawGrid;
+  document.querySelectorAll('input[name=mode]').forEach(e => e.onchange = renderInspector);
+
+  renderCode();
+  loadPreset('default');
+  requestAnimationFrame(frame);
+  window.__lab = {get agent(){ return agent; }, get trueV(){ return trueV; }, get world(){ return world; }, get VI(){ return VI; },
+                  get algo(){ return algo; }, advance, runEpoch, runEpochs, loadPreset, resetRun};
+})();
+</script>
+</body>
+</html>
