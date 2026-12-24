@@ -1,0 +1,4 @@
+torch
+numpy
+gymnasium
+ale-py>=0.12
