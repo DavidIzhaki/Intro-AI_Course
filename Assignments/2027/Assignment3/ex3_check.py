@@ -14,7 +14,7 @@ This file holds the hidden numbers, because the engine needs them in order to ru
 not get them and must not use them: it must not read this file, contain these numbers or recognize a
 problem. Breaking this rule gives a grade of 0 for the assignment (see the PDF).
 
-The 60 course problems are built this way (COURSE); course_problems() returns them, name -> problem.
+The 53 course problems are built this way (COURSE); course_problems() returns them, name -> problem.
 A course problem is named <map>_h<horizon>_<level>.
 
 Every problem is run as in grading. Each seed runs in its own process and gets 0.5 * horizon + 20
@@ -24,7 +24,7 @@ average reward over the seeds, and a course problem is passed when the result is
 baseline (BASELINE, set from solutions we wrote). Grading runs the same way, on 30 other seeds.
 
     python ex3_check.py                         a short test: the problems of SHORT_TEST
-    python ex3_check.py --all                   the long test: the 60 course problems, with the baselines
+    python ex3_check.py --all                   the long test: the 53 course problems, with the baselines
     python ex3_check.py example x4_h500_hard    problems by name
     python ex3_check.py x4 reset                the course problems that fit every word: a map, a horizon
                                                 (h500), a level or a reward type
@@ -83,7 +83,7 @@ def make_problem(map_name, reward_type, horizon, level="medium"):
 
 
 def course_problems():
-    """The 60 course problems, name -> problem."""
+    """The 53 course problems, name -> problem."""
     return {name: make_problem(map_name, reward_type, int(horizon[1:]), level)
             for name, (map_name, reward_type, horizon, level) in COURSE_WORDS.items()}
 
@@ -249,52 +249,48 @@ MAPS = {
            "Packages": {30: (0, 3, 1), 31: (2, 4, 6), 32: (2, 2, 6), 33: (4, 2, 9), 34: (7, 2, 9), 35: (2, 2, 7)}},
 }
 
-# The course problems: map, reward type, horizon, level. There are 20 of each reward type, 10 of each
-# horizon (300 to 800) and 15 of each level, and every map appears 3 or 4 times (y3 twice).
+# The course problems: map, reward type, horizon, level. The horizons are 300 to 800,
+# and every map but y3 appears.
 COURSE = (
     ("p1", "goal", 400, "hard"), ("p1", "reset", 500, "tough"), ("p1", "balanced", 600, "easy"),
     ("p3", "reset", 500, "medium"), ("p3", "goal", 600, "easy"), ("p3", "goal", 700, "tough"),
     ("p3", "balanced", 800, "tough"), ("x1", "balanced", 400, "easy"), ("x1", "goal", 500, "tough"),
     ("x1", "reset", 800, "hard"), ("x2", "balanced", 400, "tough"), ("x2", "balanced", 500, "hard"),
     ("x2", "balanced", 700, "tough"), ("x2", "goal", 800, "medium"), ("x3", "balanced", 300, "easy"),
-    ("x3", "reset", 600, "medium"), ("x3", "goal", 700, "tough"), ("x4", "goal", 300, "hard"),
-    ("x4", "reset", 500, "hard"), ("x4", "reset", 600, "easy"), ("x4", "goal", 700, "medium"),
-    ("x5", "balanced", 300, "medium"), ("x5", "goal", 400, "easy"), ("x5", "balanced", 500, "hard"),
-    ("x5", "reset", 600, "tough"), ("x6", "reset", 300, "tough"), ("x6", "balanced", 700, "medium"),
-    ("x6", "goal", 800, "easy"), ("x7", "goal", 300, "hard"), ("x7", "goal", 400, "medium"),
-    ("x7", "balanced", 500, "medium"), ("x7", "reset", 800, "hard"), ("x8", "goal", 400, "easy"),
-    ("x8", "reset", 600, "tough"), ("x8", "reset", 700, "medium"), ("x8", "balanced", 800, "hard"),
-    ("y1", "balanced", 300, "easy"), ("y1", "goal", 500, "easy"), ("y1", "reset", 600, "medium"),
+    ("x3", "reset", 600, "medium"), ("x3", "goal", 700, "tough"), ("x4", "reset", 500, "hard"),
+    ("x4", "reset", 600, "easy"), ("x4", "goal", 700, "medium"), ("x5", "balanced", 300, "medium"),
+    ("x5", "goal", 400, "easy"), ("x5", "balanced", 500, "hard"), ("x5", "reset", 600, "tough"),
+    ("x6", "reset", 300, "tough"), ("x6", "balanced", 700, "medium"), ("x6", "goal", 800, "easy"),
+    ("x7", "goal", 300, "hard"), ("x7", "goal", 400, "medium"), ("x7", "balanced", 500, "medium"),
+    ("x7", "reset", 800, "hard"), ("x8", "goal", 400, "easy"), ("x8", "reset", 600, "tough"),
+    ("x8", "reset", 700, "medium"), ("x8", "balanced", 800, "hard"), ("y1", "balanced", 300, "easy"),
     ("y1", "reset", 700, "easy"), ("y2", "balanced", 300, "tough"), ("y2", "goal", 500, "tough"),
-    ("y2", "reset", 600, "hard"), ("y2", "balanced", 700, "hard"), ("y3", "reset", 300, "easy"),
-    ("y3", "reset", 400, "medium"), ("y4", "balanced", 400, "medium"), ("y4", "reset", 400, "hard"),
-    ("y4", "goal", 800, "easy"), ("y5", "reset", 600, "hard"), ("y5", "balanced", 700, "easy"),
-    ("y5", "goal", 700, "medium"), ("y5", "goal", 800, "tough"), ("y6", "balanced", 300, "medium"),
-    ("y6", "goal", 400, "hard"), ("y6", "reset", 600, "tough"), ("y7", "balanced", 300, "hard"),
-    ("y7", "goal", 500, "easy"), ("y7", "reset", 800, "medium"), ("y7", "balanced", 800, "tough"),
+    ("y2", "reset", 600, "hard"), ("y2", "balanced", 700, "hard"), ("y4", "balanced", 400, "medium"),
+    ("y5", "reset", 600, "hard"), ("y5", "balanced", 700, "easy"), ("y5", "goal", 700, "medium"),
+    ("y5", "goal", 800, "tough"), ("y6", "balanced", 300, "medium"), ("y6", "goal", 400, "hard"),
+    ("y6", "reset", 600, "tough"), ("y7", "balanced", 300, "hard"), ("y7", "goal", 500, "easy"),
+    ("y7", "reset", 800, "medium"), ("y7", "balanced", 800, "tough"),
 )
 COURSE_WORDS = {f"{m}_h{h}_{level}": (m, reward_type, f"h{h}", level) for m, reward_type, h, level in COURSE}
 assert len(COURSE_WORDS) == len(COURSE), "two course problems have the same name"
 
 # The baseline of every course problem, set from solutions we wrote, which had to learn the hidden
-# numbers too, measured as this checker measures. The baseline of y4_h800_easy is still XXXX: it will be
-# published soon.
+# numbers too, measured as this checker measures.
 BASELINE = {
     "p1_h400_hard": 111.6, "p1_h500_tough": 705.4, "p1_h600_easy": 322.5, "p3_h500_medium": 876.7,
     "p3_h600_easy": 2813.4, "p3_h700_tough": 1601.5, "p3_h800_tough": 270.6, "x1_h400_easy": 174.6,
     "x1_h500_tough": 67.7, "x1_h800_hard": 277.7, "x2_h400_tough": 119.1, "x2_h500_hard": 84.1,
     "x2_h700_tough": 215.8, "x2_h800_medium": 860.7, "x3_h300_easy": 100, "x3_h600_medium": 805,
-    "x3_h700_tough": 1074.1, "x4_h300_hard": 24.1, "x4_h500_hard": 72, "x4_h600_easy": 393.6,
-    "x4_h700_medium": 370.6, "x5_h300_medium": 116.4, "x5_h400_easy": 442.9, "x5_h500_hard": 90.8,
-    "x5_h600_tough": 635.8, "x6_h300_tough": 540.9, "x6_h700_medium": 239.7, "x6_h800_easy": 1804.1,
-    "x7_h300_hard": 31.5, "x7_h400_medium": 178.7, "x7_h500_medium": 145, "x7_h800_hard": 308.7,
-    "x8_h400_easy": 148.4, "x8_h600_tough": 436.5, "x8_h700_medium": 684.3, "x8_h800_hard": 154.7,
-    "y1_h300_easy": 178, "y1_h500_easy": 829.7, "y1_h600_medium": 1610.1, "y1_h700_easy": 2046.9,
-    "y2_h300_tough": 167.4, "y2_h500_tough": 279.6, "y2_h600_hard": 416.1, "y2_h700_hard": 292.8,
-    "y3_h300_easy": 46.1, "y3_h400_medium": 20.2, "y4_h400_medium": 32.8, "y4_h400_hard": 41.6,
-    "y5_h600_hard": 315.2, "y5_h700_easy": 378.6, "y5_h700_medium": 448.2, "y5_h800_tough": 327.1,
-    "y6_h300_medium": 145.7, "y6_h400_hard": 89, "y6_h600_tough": 644.1, "y7_h300_hard": 35.8,
-    "y7_h500_easy": 721.4, "y7_h800_medium": 1643.3, "y7_h800_tough": 145.7,
+    "x3_h700_tough": 1074.1, "x4_h500_hard": 72, "x4_h600_easy": 393.6, "x4_h700_medium": 370.6,
+    "x5_h300_medium": 116.4, "x5_h400_easy": 442.9, "x5_h500_hard": 90.8, "x5_h600_tough": 635.8,
+    "x6_h300_tough": 540.9, "x6_h700_medium": 239.7, "x6_h800_easy": 1804.1, "x7_h300_hard": 31.5,
+    "x7_h400_medium": 178.7, "x7_h500_medium": 145, "x7_h800_hard": 308.7, "x8_h400_easy": 148.4,
+    "x8_h600_tough": 436.5, "x8_h700_medium": 684.3, "x8_h800_hard": 154.7, "y1_h300_easy": 178,
+    "y1_h700_easy": 2046.9, "y2_h300_tough": 167.4, "y2_h500_tough": 279.6, "y2_h600_hard": 416.1,
+    "y2_h700_hard": 292.8, "y4_h400_medium": 32.8, "y5_h600_hard": 315.2, "y5_h700_easy": 378.6,
+    "y5_h700_medium": 448.2, "y5_h800_tough": 327.1, "y6_h300_medium": 145.7, "y6_h400_hard": 89,
+    "y6_h600_tough": 644.1, "y7_h300_hard": 35.8, "y7_h500_easy": 721.4, "y7_h800_medium": 1643.3,
+    "y7_h800_tough": 145.7,
 }
 
 PROBLEMS = {"example": EXAMPLE, **course_problems()}
@@ -343,8 +339,6 @@ def check(name, controller, seeds, limit=None):
     passed = result >= BASELINE[name] if name in BASELINE else None
     if passed is not None:
         text += f"; baseline {BASELINE[name]:g}: {'PASSED' if passed else 'below'}"
-    elif name in COURSE_WORDS:
-        text += "; baseline XXXX (will be published soon)"
     print(f"[{name}, {reward_type_of(name)}, limit {limit:g} s] {text}")
     for seed, r in bad[:1]:
         print(f"    seed {seed}: {r.status} after {r.steps} steps, action {r.action!r}\n"
@@ -357,7 +351,7 @@ def check(name, controller, seeds, limit=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("problems", nargs="*", help="problem names, or words that choose course problems; see above")
-    parser.add_argument("--all", action="store_true", help="the long test: the 60 course problems")
+    parser.add_argument("--all", action="store_true", help="the long test: the 53 course problems")
     parser.add_argument("--make", nargs="+", metavar="PART",
                         help="run a problem built from its parts: map reward_type horizon [level]")
     parser.add_argument("--list", action="store_true", help="print the chosen problems (all the course problems"
@@ -374,7 +368,7 @@ def main():
         names = select(args.problems or SHORT_TEST)
     if args.list:
         for name in names:
-            baseline = f"baseline {BASELINE.get(name, 'XXXX')}" if name in COURSE_WORDS else ""
+            baseline = f"baseline {BASELINE[name]:g}" if name in BASELINE else ""
             print(f"{name:16} {reward_type_of(name):11} limit {time_limit(PROBLEMS[name]):3g} s   {baseline}")
         return
     outcomes = [check(name, args.controller, args.seeds, args.limit) for name in names]
