@@ -1,11 +1,8 @@
-# Assignment 3: the 60 course problems and their baselines
+# Assignment 3 BaseLine #
 
 The results of eight solutions we wrote, measured on seeds 0 to 29 exactly as `ex3_check.py` measures:
 a value is the average total reward over the 30 runs, and a run cut at the time limit (0.5 x horizon + 20 s) counts 0. The best value of each row is in bold.
 Our solutions did not get the hidden numbers either: they had to learn them during the run.
-
-The best of eight averages is partly luck, so the best solution of each row was measured again on 100 other seeds (the column "again"), and the baseline is set from that value.
-You pass a problem when your result is at least its baseline. The same baselines are in `BASELINE` in `ex3_check.py`; `python ex3_check.py --list` prints them.
 
 The baseline of `y4_h800_easy` is still being measured (XXXX) and will be published soon.
 
